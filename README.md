@@ -2,6 +2,8 @@
 
 Linux and Windows launcher for free itch.io version
 
+![ss](https://ik.imagekit.io/Isam/Images/crew/image.png)
+
 ## Disclaimer
 
 This is not affiliated with Innersloth, Itch.io or Among Us.
