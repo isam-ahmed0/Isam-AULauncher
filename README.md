@@ -29,4 +29,4 @@ Linux port for Shadow Slime launcher and itch login fixer, [gitlab.com/isamahmed
 
 ## License
 
-[Community Use License (CUL)](https://github.com/isam-ahmed0/Isam-AULauncher/blob/crew/LICENSE)
+[Community Use License (CUL)](https://github.com/isam-ahmed0/Isam-AULauncher?tab=License-1-ov-file)
