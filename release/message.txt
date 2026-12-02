@@ -1,3 +1,9 @@
+### 2 - Dec - 2026
+Among Us rolled out a fix to tackle the bot issues in lobbies and actually checking for ownership in the itch.io account in the game too
+
+i will be looking for a fix if possible
+but from now on you'll have to respect that i will NO longer make any fix open source as of the past weeks some assholes ripped my code and used it to bot among us with itch accounts now we're hit too, please respect that if a fix does indeed come out it will come with protection and will not be open source. sorry everyone 
+
 ### 29 - Nov - 2026
 - 1.0 released!
 
