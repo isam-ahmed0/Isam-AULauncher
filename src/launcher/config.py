@@ -35,7 +35,7 @@ logging.basicConfig(
 APP_NAME = "CrewLauncher"
 BRAND_SHORT = "CREW AU"
 MAKER = "Isam"
-LAUNCHER_VERSION = "1.0"
+LAUNCHER_VERSION = "1.5"
 
 MESSAGE_URL = "https://raw.githubusercontent.com/isam-ahmed0/Isam-AULauncher/crew/release/message.txt"
 EVENTS_URL = "https://raw.githubusercontent.com/isam-ahmed0/Isam-AULauncher/crew/release/events.txt"
