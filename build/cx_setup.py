@@ -31,6 +31,7 @@ build_exe_options = {
         ("src/launcher/resources/icon.ico", "resources/icon.ico"),
         ("src/launcher/resources/splash.png", "resources/splash.png"),
         ("src/launcher/resources/phosphor-icons", "resources/phosphor-icons"),
+        ("release/gameversion.txt", "gameversion.txt"),
     ],
     "include_msvcr": True,
     "optimize": 1,

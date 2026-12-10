@@ -59,6 +59,16 @@ GAME_LATEST_RELEASE_API = f"{GAME_RELEASES_API}/latest"
 GAME_LATEST_PAGE = f"https://github.com/{GAME_REPO}/releases/latest"
 GAME_RELEASES_FEED = f"https://github.com/{GAME_REPO}/releases.atom"
 
+# Last-resort game version, used only when GitHub cannot be reached at all.
+# Normal operation always uses the newest release tag published in GAME_REPO,
+# so bumping the game means publishing a release there — not editing this.
+GAME_VERSION_FALLBACK = "19.1s"
+
+# Optional extras that used to run after every install/update. They are now
+# opt-in: flip these to True to bring the automatic behaviour back.
+AUTO_INSTALL_BEPINEX = False
+AUTO_INSTALL_ISAM_CLIENT = False
+
 # CrewFixer is a small patch archive extracted straight into the game folder.
 CREWFIXER_URL = "https://github.com/isam-ahmed0/crewfixer/raw/refs/heads/main/CrewFixAll.zip"
 ISAM_CLIENT_URL = "https://raw.githubusercontent.com/isam-ahmed0/Isam-AULauncher/crew/isam-client.zip"

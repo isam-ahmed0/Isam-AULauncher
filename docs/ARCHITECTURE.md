@@ -50,8 +50,8 @@ If Qt cannot start on Linux, `main.py` transparently falls back to Lite.
 
 | Module | Responsibility |
 |--------|----------------|
-| `config.py` | `Config` class (settings JSON, game path, version, profiles), all service URLs, `APP_NAME` / `LAUNCHER_VERSION` branding |
-| `game_core.py` | `GameCore`: download game releases from `isam-ahmed0/au_mods`, update/install/launch/stop, BepInEx + `isam-client` setup, CrewFixer extraction. Reports through callbacks only (`on_status`, `on_progress`, `on_started`, `on_stopped`) |
+| `config.py` | `Config` class (settings JSON, game path, version, profiles), all service URLs, the pinned game version (`release/gameversion.txt` + `GAME_VERSION_FALLBACK`), `APP_NAME` / `LAUNCHER_VERSION` branding |
+| `game_core.py` | `GameCore`: download game releases from `isam-ahmed0/au_mods`, update/install/launch/stop, CrewFixer extraction; BepInEx / `isam-client` helpers are opt-in (`AUTO_INSTALL_*` in `config.py`). Reports through callbacks only (`on_status`, `on_progress`, `on_started`, `on_stopped`) |
 | `network.py` | `NetworkManager` (sessions, retries, progress, text/JSON fetch), `DiscordRPC` |
 | `platform_utils.py` | Cross-platform data dirs, Wine prefix discovery, Lutris/Steam/desktop integration helpers |
 | `graphics.py` | `lspci` GPU detection, `DRI_PRIME`/`__NV_PRIME_RENDER_OFFLOAD` env, Wine binary lookup |
@@ -166,8 +166,8 @@ logs/launcher.log  log file
 - `DOC/` is bundled into the build and also fetched from raw GitHub URLs, so
   its path must not change.
 - `release/` mirrors files served by the update hosting repo (see
-  `scripts/sync_release.py`); `bepmods.zip` and `7z.exe` are also inputs to
-  builds and installers.
-- `isam-client.zip` in the repo root is downloaded at runtime by
-  `game_core.py`; do not move it.
+  `scripts/sync_release.py`); `bepmods.zip`, `7z.exe` and `gameversion.txt`
+  (the pinned game version) are also inputs to builds and installers.
+- `isam-client.zip` in the repo root is downloaded by `game_core.py` when the
+  optional `AUTO_INSTALL_ISAM_CLIENT` path is enabled; do not move it.
 - `archive/` contains historical code that is never imported or built.

@@ -31,6 +31,7 @@ find "$APP/src/launcher" -type d -name __pycache__ -prune -exec rm -rf '{}' +
 # Docs shown in the in-app help dialogs and the mod payload kept offline.
 cp -a DOC "$APP/DOC"
 cp release/bepmods.zip "$APP/release/bepmods.zip"
+cp release/gameversion.txt "$APP/release/gameversion.txt"
 
 install -m 755 build/pkg/thin_launcher.sh "$APP/CrewLauncher"
 

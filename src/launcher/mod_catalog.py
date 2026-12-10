@@ -37,11 +37,19 @@ class CatalogError(ValueError):
 # ---------------------------------------------------------------------------
 # Version helper
 # ---------------------------------------------------------------------------
+def _version_key(text: str):
+    """Ordering key for tags that are not PEP 440 (``19.1s``, ``0.7-1``)."""
+    numbers = tuple(int(n) for n in re.findall(r"\d+", text or ""))
+    suffix = "".join(re.findall(r"[a-z]+", (text or "").lower()))
+    return numbers, suffix
+
+
 def version_newer(candidate: str, current: str) -> bool:
     """True when ``candidate`` is newer than ``current``.
 
     Used for game/launcher versions (not catalog mods, which have no version
-    field). Falls back to a plain string comparison for non-PEP440 tags.
+    field). Tags such as ``19.1s`` are not PEP 440, so they fall back to a
+    numeric ordering (``19.2`` > ``19.1s`` > ``19.1``).
     """
     candidate = (candidate or "").strip()
     current = (current or "").strip()
@@ -53,7 +61,7 @@ def version_newer(candidate: str, current: str) -> bool:
         from packaging.version import Version, InvalidVersion
         return Version(candidate) > Version(current)
     except (ImportError, InvalidVersion, ValueError):
-        return candidate != current
+        return _version_key(candidate) > _version_key(current)
 
 
 # ---------------------------------------------------------------------------

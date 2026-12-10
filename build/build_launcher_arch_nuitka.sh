@@ -23,6 +23,7 @@ python -m nuitka --standalone \
   --include-data-dir=src/launcher/resources=resources \
   --include-data-dir=DOC=DOC \
   --include-data-file=release/bepmods.zip=bepmods.zip \
+  --include-data-file=release/gameversion.txt=gameversion.txt \
   --linux-icon=src/launcher/resources/icon.ico \
   --output-dir=dist/linux-nuitka \
   --remove-output \
@@ -53,6 +54,7 @@ fi
 [ -d "dist/linux-nuitka/CrewLauncher/resources" ] || cp -r src/launcher/resources dist/linux-nuitka/CrewLauncher/
 [ -d "dist/linux-nuitka/CrewLauncher/DOC" ] || cp -r DOC dist/linux-nuitka/CrewLauncher/
 [ -f "dist/linux-nuitka/CrewLauncher/bepmods.zip" ] || cp release/bepmods.zip dist/linux-nuitka/CrewLauncher/
+[ -f "dist/linux-nuitka/CrewLauncher/gameversion.txt" ] || cp release/gameversion.txt dist/linux-nuitka/CrewLauncher/
 
 echo "[nuitka-arch] Built: dist/linux-nuitka/CrewLauncher/"
 ls -lh dist/linux-nuitka/CrewLauncher/ | head -5

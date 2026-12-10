@@ -2,6 +2,7 @@ import warnings
 import html
 import os
 import re
+import sys
 import time
 import logging
 import threading
@@ -15,7 +16,7 @@ import requests
 
 from config import (
     GAME_RELEASES_API, GAME_LATEST_RELEASE_API, GAME_LATEST_PAGE,
-    GAME_RELEASES_FEED, GAME_REPO, GAME_ASSET_NAME,
+    GAME_RELEASES_FEED, GAME_REPO, GAME_ASSET_NAME, GAME_VERSION_FALLBACK,
     REQUEST_TIMEOUT, CHUNK_SIZE,
     DISCORD_CLIENT_ID, DISCORD_DOWNLOAD_URL, DISCORD_WEBSITE_URL,
     APP_NAME, LAUNCHER_VERSION
@@ -246,13 +247,16 @@ class NetworkManager:
         return [], api_error
 
     def get_latest_version(self):
-        """Return the newest game version tag from the game repository.
+        """Return the game version the launcher should install.
 
-        The version comes from the latest GitHub release (for example
-        ``19.1s``), so publishing a release in the game repository is enough
-        to ship a new game build. Returns ``None`` when both the release
-        redirect and the API are unreachable.
+        The version is read from ``release/gameversion.txt`` (shipped next to
+        the app in builds and in the repo for source runs). Only when that
+        file is missing or empty does it fall back to the newest GitHub
+        release tag, and finally to ``GAME_VERSION_FALLBACK``.
         """
+        tag = self._read_gameversion_file()
+        if tag:
+            return tag
         tag = self._latest_tag_from_redirect()
         if tag:
             return tag
@@ -268,10 +272,41 @@ class NetworkManager:
                 return versions[0].version if versions else None
             r.raise_for_status()
             tag = (r.json().get("tag_name") or "").strip()
-            return tag or None
+            return tag or GAME_VERSION_FALLBACK
         except (requests.RequestException, ValueError) as e:
             logging.error(f"Failed to fetch latest game version: {e}")
-            return None
+            return GAME_VERSION_FALLBACK
+
+    def _read_gameversion_file(self):
+        """Read the pinned game version from ``gameversion.txt``.
+
+        In a build the file sits next to the executable (PyInstaller ``onedir``
+        root or ``release/`` for the thin Linux package); running from source
+        it is ``<repo>/release/gameversion.txt``. Returns ``None`` when no
+        usable file is found.
+        """
+        candidates = []
+        if getattr(sys, "frozen", False):
+            base = Path(sys.executable).resolve().parent
+            candidates += [
+                base / "gameversion.txt",
+                base / "release" / "gameversion.txt",
+                base / "_internal" / "gameversion.txt",
+                base / "_internal" / "release" / "gameversion.txt",
+            ]
+        else:
+            candidates.append(
+                Path(__file__).resolve().parent.parent.parent / "release" / "gameversion.txt")
+
+        for path in candidates:
+            try:
+                if path.is_file():
+                    tag = path.read_text(encoding="utf-8").strip()
+                    if tag:
+                        return tag
+            except OSError as e:
+                logging.warning(f"Could not read {path}: {e}")
+        return None
 
     def _latest_tag_from_redirect(self):
         """Read the tag from ``/releases/latest`` without using the API.

@@ -120,6 +120,13 @@ The game builds themselves are published as releases in
 `isam-ahmed0/au_mods` (tag = game version, asset = `game.zip`); CrewFixer is
 fetched from `isam-ahmed0/crewfixer`.
 
+The version the launcher installs comes from **`release/gameversion.txt`**
+(currently `19.1s`), which is bundled into builds (`--add-data`/`cp` in the
+build scripts). Bump that file and publish a release with the same tag in
+`au_mods` to ship a new game build. If the file is missing, the launcher falls
+back to the newest GitHub release tag (redirect → API → Atom feed) and finally
+to `GAME_VERSION_FALLBACK` in `src/launcher/config.py`.
+
 - Edit `release/message.txt` in Markdown — links `[text](url)` and images
   `![alt](https://.../img.png)` are supported (host images on GitHub raw).
 - The file is a feed: separate posts with a `---` line and put the newest

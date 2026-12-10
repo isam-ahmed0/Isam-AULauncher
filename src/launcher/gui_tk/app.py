@@ -20,6 +20,7 @@ from config import (
 from file_manager import FileManager
 from platform_utils import IS_LINUX, IS_WINDOWS, open_local_path
 import news as news_feed
+from mod_catalog import version_newer
 import gui_tk.theme as theme
 from gui_tk.theme import apply_theme
 from gui_tk.util import UIQueue, run_thread
@@ -220,7 +221,8 @@ class LauncherLiteApp:
                 text="PLAYING  (click to stop)", style="BigDanger.TButton", state="normal")
         elif not installed:
             self.action_btn.configure(text="INSTALL GAME", style="Big.TButton", state="normal")
-        elif self.latest_version and self.current_version and self.latest_version != self.current_version:
+        elif self.latest_version and self.current_version and version_newer(
+                self.latest_version, self.current_version):
             self.action_btn.configure(text="UPDATE", style="Big.TButton", state="normal")
         else:
             self.action_btn.configure(text="PLAY", style="BigSuccess.TButton", state="normal")

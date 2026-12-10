@@ -25,6 +25,7 @@ pyinstaller --noconfirm --onedir --windowed --noupx ^
   --add-data "src\launcher\resources\icon.ico;resources" ^
   --add-data "DOC;DOC" ^
   --add-data "release\bepmods.zip;." ^
+  --add-data "release\gameversion.txt;." ^
   --exclude-module PySide6.QtWebEngineCore ^
   --exclude-module PySide6.QtWebEngineWidgets ^
   --exclude-module PySide6.QtWebEngineQuick ^

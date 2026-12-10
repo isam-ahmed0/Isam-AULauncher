@@ -29,6 +29,7 @@ pyinstaller --noconfirm --onedir --windowed --noupx ^
   --add-data "src\launcher\resources\web;resources\web" ^
   --add-data "DOC;DOC" ^
   --add-data "release\bepmods.zip;." ^
+  --add-data "release\gameversion.txt;." ^
   --hidden-import webview ^
   --hidden-import webview.platforms ^
   --hidden-import webview.platforms.winforms ^

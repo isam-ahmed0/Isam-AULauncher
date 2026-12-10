@@ -12,9 +12,13 @@ import logging
 import subprocess
 from pathlib import Path
 
-from config import GAME_REPO, GAME_ASSET_NAME, CREWFIXER_URL, ISAM_CLIENT_URL
+from config import (
+    GAME_REPO, GAME_ASSET_NAME, CREWFIXER_URL, ISAM_CLIENT_URL,
+    AUTO_INSTALL_BEPINEX, AUTO_INSTALL_ISAM_CLIENT,
+)
 from network import NetworkManager
 from file_manager import FileManager
+from mod_catalog import version_newer
 
 log = logging.getLogger(__name__)
 
@@ -167,7 +171,7 @@ class GameCore:
         latest = self.network.get_latest_version()
         if not latest:
             return False, current_version
-        return latest != current_version, latest
+        return version_newer(latest, current_version), latest
 
     def download_update(self, version: str, game_path: Path) -> bool:
         """Download and extract game update. Blocks until done."""
@@ -212,11 +216,16 @@ class GameCore:
                 self._status("Among Us.exe not found after extraction!", "danger")
                 return False
 
-        self._status("Installing BepInEx...", "info")
-        self._install_bepinex(game_path)
+        # BepInEx and isam-client are no longer installed automatically.
+        # They stay available as helpers and can be re-enabled in config.py
+        # (AUTO_INSTALL_BEPINEX / AUTO_INSTALL_ISAM_CLIENT).
+        if AUTO_INSTALL_BEPINEX:
+            self._status("Installing BepInEx...", "info")
+            self._install_bepinex(game_path)
 
-        self._status("Installing isam-client...", "info")
-        self._install_isam_client(game_path)
+        if AUTO_INSTALL_ISAM_CLIENT:
+            self._status("Installing isam-client...", "info")
+            self._install_isam_client(game_path)
 
         self._status("Installing CrewFixer...", "info")
         if not self.install_crewfixer(game_path):

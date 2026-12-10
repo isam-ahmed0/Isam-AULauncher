@@ -28,6 +28,7 @@ from pathlib import Path
 
 from config import LAUNCHER_VERSION, APP_NAME
 from file_manager import FileManager
+from mod_catalog import version_newer
 from platform_utils import IS_LINUX, IS_WINDOWS, default_game_dir, wine_prefix
 try:
     import platform
@@ -796,7 +797,7 @@ class AppContext:
             latest = self.network.get_latest_version()
             if not latest:
                 return False, current_version
-            return latest != current_version, latest
+            return version_newer(latest, current_version), latest
         except Exception:
             return False, current_version
 
