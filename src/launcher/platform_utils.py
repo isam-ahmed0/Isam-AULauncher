@@ -173,12 +173,39 @@ def runner_env(runner=None, prefix=None, gpu=None):
     Proton needs Steam's two compat variables in addition to ``WINEPREFIX``;
     it sets its own ``WINEPREFIX`` to ``<STEAM_COMPAT_DATA_PATH>/pfx``, which
     is the same directory :func:`wine_prefix` resolves to by default.
+
+    ``WINEDLLOVERRIDES`` always prefers the native ``winmm.dll`` shipped by
+    CrewFixer over Wine's builtin one (see :func:`dll_overrides`).
     """
     env = wine_env(prefix, gpu=gpu)
+    env["WINEDLLOVERRIDES"] = dll_overrides(env.get("WINEDLLOVERRIDES"))
     if runner and Path(str(runner)).name.lower().startswith("proton"):
         env["STEAM_COMPAT_DATA_PATH"] = str(proton_compat_dir(prefix))
         env["STEAM_COMPAT_CLIENT_INSTALL_PATH"] = str(steam_client_dir(runner))
     return env
+
+
+# CrewFixer extracts a native ``winmm.dll`` into the game folder, so Wine has
+# to prefer native libraries for that DLL instead of its builtin stub.
+WINE_DLL_OVERRIDES = "winmm=n,b"
+
+
+def dll_overrides(existing=None):
+    """``WINEDLLOVERRIDES`` value with the CrewFixer ``winmm`` override added.
+
+    Keeps any override the user already exported and only adds ``winmm`` when
+    it is not configured yet.
+    """
+    if existing is None:
+        existing = os.environ.get("WINEDLLOVERRIDES") or ""
+    current = existing.strip()
+    if not current:
+        return WINE_DLL_OVERRIDES
+    entries = [entry.strip() for entry in current.split(";") if entry.strip()]
+    if any(entry.split("=")[0].strip().lower() == "winmm" for entry in entries):
+        return current
+    entries.append(WINE_DLL_OVERRIDES)
+    return ";".join(entries)
 
 
 def _wine_user_dir(prefix: Path) -> Path:
@@ -818,6 +845,8 @@ def create_desktop_shortcut(name, exe_path, working_dir, prefix=None,
         exec_args = [runner, str(exe_path)]
 
     env_parts = [f'WINEPREFIX={shlex.quote(str(pfx))}']
+    env_parts.append(
+        'WINEDLLOVERRIDES=' + shlex.quote(dll_overrides()))
     if is_proton:
         env_parts.append(
             f'STEAM_COMPAT_DATA_PATH={shlex.quote(str(proton_compat_dir(pfx)))}')

@@ -53,8 +53,9 @@ Click **Re-run setup wizard** any time to change them.
    into the game folder. It is also applied automatically after each install or
    update.
 4. When you click **LAUNCH**, the launcher runs `wine "Among Us.exe"` or
-   `proton run "Among Us.exe"` with the selected GPU env vars. Sign in to
-   Among Us inside the game.
+   `proton run "Among Us.exe"` with the selected GPU env vars and
+   `WINEDLLOVERRIDES=winmm=n,b` (the native `winmm.dll` that CrewFixer
+   installs). Sign in to Among Us inside the game.
 
 The prefix is `$WINEPREFIX` if set, otherwise `~/.amongus/pfx`. `~/.amongus` is
 the Proton compat-data root; Proton's real prefix is its `pfx` child. You can

@@ -70,7 +70,7 @@ game should use. The launcher injects these environment variables:
 The launcher runs either:
 
 ```sh
-wine "Among Us.exe"
+WINEDLLOVERRIDES="winmm=n,b" wine "Among Us.exe"
 ```
 
 or, for a Proton runner:
@@ -78,11 +78,27 @@ or, for a Proton runner:
 ```sh
 STEAM_COMPAT_DATA_PATH=~/.amongus \
 STEAM_COMPAT_CLIENT_INSTALL_PATH=<steam root> \
+WINEDLLOVERRIDES="winmm=n,b" \
 proton run "Among Us.exe"
 ```
 
 with the selected GPU variables. No Lutris is involved. Sign in to Among Us
 inside the game.
+
+## DLL overrides (`winmm`)
+
+CrewFixer extracts its own native `winmm.dll` into the game folder, so the
+launcher always sets:
+
+```
+WINEDLLOVERRIDES=winmm=n,b
+```
+
+`n,b` tells Wine/Proton to try the **native** (game-folder) DLL first and fall
+back to the builtin one. If you already export `WINEDLLOVERRIDES` for other
+DLLs, the launcher appends `winmm=n,b` (or leaves your `winmm` entry alone).
+The value is also baked into desktop shortcuts. Without this override the game
+ignores CrewFixer's DLL and fails to sign in.
 
 ## Desktop shortcut
 
