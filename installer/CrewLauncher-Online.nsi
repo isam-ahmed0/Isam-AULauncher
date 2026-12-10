@@ -154,15 +154,6 @@ Section "CrewLauncher (required)" SecMain
   WriteRegStr HKCU "Software\${APP_NAME}" "Install_Location" "$INSTDIR"
 SectionEnd
 
-Section "Itch Login Fixer" SecFixer
-  SectionIn RO
-  DetailPrint "Installing Itch Login Fixer..."
-  SetOutPath "$INSTDIR\Fixer"
-  nsExec::ExecToStack 'cmd /c xcopy /E /Y "$PLUGINSDIR\extracted\Itch_Login_Fixer\*" "$INSTDIR\Fixer\"'
-  Pop $0
-  CreateShortcut "$SMPROGRAMS\${APP_SHORT}\Itch Login Fixer.lnk" "$INSTDIR\Fixer\Itch_Login_Fixer.exe"
-SectionEnd
-
 Section "Support tools (7-zip + mods)" SecTools
   SectionIn RO
   DetailPrint "Installing support tools..."
@@ -179,7 +170,6 @@ SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMain}    "Core launcher files (required). Downloaded from the internet."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecFixer}   "Itch.io login fix tool."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecTools}   "7-Zip and BepInEx mod files."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "Create a shortcut on your Desktop."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
@@ -187,7 +177,6 @@ SectionEnd
 Section "Uninstall"
   Delete "$SMPROGRAMS\${APP_SHORT}\${APP_SHORT}.lnk"
   Delete "$SMPROGRAMS\${APP_SHORT}\Uninstall ${APP_SHORT}.lnk"
-  Delete "$SMPROGRAMS\${APP_SHORT}\Itch Login Fixer.lnk"
   RMDir  "$SMPROGRAMS\${APP_SHORT}"
 
   Delete "$DESKTOP\${APP_SHORT}.lnk"

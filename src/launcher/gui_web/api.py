@@ -1581,101 +1581,34 @@ class LauncherApi:
         except Exception as exc:
             return _err(str(exc))
 
-    # ------------------------------------------------------------ itch.io
-    def _itch_prefix(self):
-        """Prefix holding the game's itch token (None on Windows)."""
-        if IS_WINDOWS:
-            return None
-        try:
-            return self.ctx.get_wine_prefix()
-        except Exception:
-            return None
-
-    def itch_status(self):
-        """Local token state immediately; profile fetch runs in background."""
-        try:
-            import itch_oauth
-            prefix = self._itch_prefix()
-            token = itch_oauth.read_itch_token(prefix)
-            payload = {
-                "signed_in": bool(token),
-                "username": "",
-                "profile": {},
-                "prefix": str(prefix or ""),
-            }
-            self.em.emit("itch_status", payload)
-            if token:
-                self._spawn(self._itch_profile_worker, prefix)
-            return _ok(payload)
-        except Exception as exc:
-            return _err(str(exc))
-
-    def _itch_profile_worker(self, prefix=None):
-        try:
-            import itch_oauth
-            username = itch_oauth.fetch_itch_username(prefix=prefix, timeout=8.0)
-            profile = itch_oauth.fetch_itch_profile(
-                prefix=prefix, timeout=8.0, username=username)
-        except Exception as exc:
-            log.debug("itch profile fetch failed: %s", exc)
-            username, profile = None, {}
-        self.em.emit("itch_status", {
-            "signed_in": True,
-            "username": username or (profile or {}).get("username") or "",
-            "profile": profile if isinstance(profile, dict) else {},
-            "prefix": str(prefix or ""),
-        })
-
-    def itch_login(self):
-        """Start the local OAuth flow and open itch.io in the browser."""
-        if getattr(self, "_itch_flow", None) is not None:
-            return _err("A sign-in is already in progress.")
-
-        def done(token):
-            self._itch_flow = None
-            self.em.emit("toast", {
-                "level": "success", "title": "Signed in",
-                "message": "itch.io account linked successfully.",
-            })
-            self.itch_status()
-
-        def failed(message):
-            self._itch_flow = None
-            self.em.emit("toast", {
-                "level": "danger", "title": "itch.io sign-in",
-                "message": message,
-            })
-
-        try:
-            flow = self.ctx.itch_login(callback=done, on_error=failed)
-        except Exception as exc:
-            return _err(str(exc))
-        if not flow:
-            return _err("Could not start sign-in (port 7890 may be busy).")
-        self._itch_flow = flow
-        self.em.emit("toast", {
-            "level": "info", "title": "itch.io sign-in",
-            "message": "Continue in your browser, then return here.",
-        })
+    # ------------------------------------------------------------ CrewFixer
+    def crewfixer_install(self):
+        """Download CrewFixer and extract it into the game folder."""
+        with self._lock:
+            if self._busy:
+                return _err("Another action is already running.")
+            self._busy = True
+        self._emit_state()
+        self._spawn(self._crewfixer_worker)
         return _ok({"started": True})
 
-    def itch_logout(self):
+    def _crewfixer_worker(self):
+        ok = False
         try:
-            import itch_oauth
-            target = itch_oauth.itch_token_file(self._itch_prefix())
-            with self._lock:
-                if target.exists():
-                    target.unlink()
-            ok = True
+            ok = bool(self.ctx.install_crewfixer(
+                progress=lambda pct: self.em.emit_progress(
+                    float(pct) if pct is not None else 0.0),
+                status=lambda text, level="info": self.em.emit(
+                    "status", {"text": text, "level": level}),
+            ))
         except Exception as exc:
-            log.debug("itch logout failed: %s", exc)
-            ok = False
-        if ok:
-            self.em.emit("itch_status", {
-                "signed_in": False, "username": "", "profile": {},
-                "prefix": str(self._itch_prefix() or ""),
-            })
-        return _ok({"ok": bool(ok)})
+            log.exception("CrewFixer install failed")
+            self.em.emit("status", {"text": f"Error: {exc}", "level": "danger"})
+        finally:
+            with self._lock:
+                self._busy = False
+            self.em.emit("crewfixer_done", {"ok": ok})
+            self._emit_state()
 
     # ------------------------------------------------------------ updater
     def update_check(self):

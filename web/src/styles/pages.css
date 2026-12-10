@@ -1,4 +1,4 @@
-/* News / account / settings / updates / about ------------------------------- */
+/* News / settings / updates / about ----------------------------------------- */
 
 /* news feed ---------------------------------------------------------------- */
 .news-grid {
@@ -92,41 +92,6 @@
 }
 .side-note .kv:last-child { border-bottom: 0; }
 .side-note .kv span:first-child { color: var(--text-faint); }
-
-/* account ------------------------------------------------------------------ */
-.account-hero {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 24px;
-  border-radius: var(--r-lg);
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  margin-bottom: 18px;
-}
-
-.account-avatar {
-  width: 68px;
-  height: 68px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 20px;
-  background: var(--badge-icon-bg);
-  color: var(--badge-icon-text);
-  box-shadow: var(--shadow-md);
-}
-.account-avatar .icon { width: 30px; height: 30px; }
-
-.account-hero h2 { font-size: 20px; color: var(--text-strong); }
-.account-hero p { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
-.account-hero .grow { flex: 1; min-width: 0; }
-
-.account-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
-}
 
 /* settings ----------------------------------------------------------------- */
 .settings-grid {

@@ -1,7 +1,6 @@
 # Wine / Proton setup for CrewLauncher
 
-CrewLauncher uses a Wine or Proton runner on Linux to run Among Us and to
-store the itch.io token the game reads. Signing in requires a runner; the
+CrewLauncher uses a Wine or Proton runner on Linux to run Among Us. The
 launcher does not install or modify Wine, Steam or your existing prefixes.
 
 ## Runner choices
@@ -41,26 +40,19 @@ wine --version
 
 ## The default prefix
 
-The launcher's game, itch.io token, regions file and fixer all use one prefix:
+The launcher's game and its config files all use one prefix:
 
 - `$WINEPREFIX` if that environment variable is set, otherwise
 - `~/.amongus/pfx`
 
 `~/.amongus` is the Proton **compat data root**. Proton stores its real Wine
-prefix in the `pfx` child, so the launcher reads the token from the same place:
-
-```
-<prefix>/drive_c/users/<user>/AppData/LocalLow/Innersloth/Among Us/itch
-```
-
-An advanced override is still possible by setting `wine_prefix` in
-`config.json`. The prefix is read-only in the GUI. If you had an itch.io token
-in the old `~/.wine` prefix it is **not copied**; sign in once in the new
-prefix. For Proton, set `STEAM_COMPAT_DATA_PATH` before starting the launcher
-if you want to use a different compat root; otherwise `~/.amongus` is used.
+prefix in the `pfx` child. An advanced override is still possible by setting
+`wine_prefix` in `config.json`. The prefix is read-only in the GUI. For Proton,
+set `STEAM_COMPAT_DATA_PATH` before starting the launcher if you want to use a
+different compat root; otherwise `~/.amongus` is used.
 
 The launcher never runs `wineboot`, `winetricks` or any command that rebuilds
-the prefix. The only write it performs is the itch.io token file above.
+the prefix.
 
 ## GPU selection
 
@@ -89,8 +81,8 @@ STEAM_COMPAT_CLIENT_INSTALL_PATH=<steam root> \
 proton run "Among Us.exe"
 ```
 
-with the selected GPU variables. No Lutris is involved. The game reads the
-itch.io token from the prefix above, so sign-in carries over to later launches.
+with the selected GPU variables. No Lutris is involved. Sign in to Among Us
+inside the game.
 
 ## Desktop shortcut
 
@@ -103,9 +95,6 @@ the desktop uses the same settings.
 - **Runner not found** — install Wine or point the dropdown at a `proton`
   script.
 - **Wrong prefix** — check `$WINEPREFIX`, the `wine_prefix` value in
-  `config.json`, and (for Proton) `STEAM_COMPAT_DATA_PATH`. The prefix shown in
-  Settings is the one used for the token.
+  `config.json`, and (for Proton) `STEAM_COMPAT_DATA_PATH`.
 - **Wrong GPU** — open Settings → Graphics, pick the correct GPU, re-launch.
-- **Login doesn't start** — the callback port is 7890. If another app holds it,
-  close that app and try again.
 - **Logs** — `~/.local/share/IsamAULauncher/logs/launcher.log`.

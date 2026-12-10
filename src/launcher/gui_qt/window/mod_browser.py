@@ -45,7 +45,7 @@ class ModBrowserMixin:
 
     # ------------------------------------------------------------------ actions
     def _cb_browse_mods(self):
-        self._switch_page(8, "Mod Browser")
+        self._switch_page(7, "Mod Browser")
         self._load_mod_catalog()
 
     def _cb_install_mod(self, entry):

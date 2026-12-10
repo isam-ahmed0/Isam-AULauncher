@@ -15,11 +15,10 @@ from tkinter import ttk, filedialog, messagebox
 
 from config import (
     APP_NAME, BRAND_SHORT, MAKER, LAUNCHER_VERSION,
-    DEFAULT_GAME_DIR, VERSION_URL, LAUNCHER_UPDATE_URL, SOURCE_CODE_URL,
+    DEFAULT_GAME_DIR, LAUNCHER_UPDATE_URL, SOURCE_CODE_URL,
 )
 from file_manager import FileManager
 from platform_utils import IS_LINUX, IS_WINDOWS, open_local_path
-from itch_oauth import fetch_itch_profile, fetch_itch_username, read_itch_token
 import news as news_feed
 import gui_tk.theme as theme
 from gui_tk.theme import apply_theme
@@ -49,10 +48,6 @@ class LauncherLiteApp:
         self._busy = False
         self._running = False
         self._closing = False
-        self._gated = False
-        self._login_win = None
-        self._profile_hook = None
-        self._profile = {"token": False, "username": None, "among_us_name": None, "platforms": []}
         self.current_version = config.get_version() or "Not Installed"
         self.latest_version = None
         self.news_item = None
@@ -68,7 +63,6 @@ class LauncherLiteApp:
         self.root.minsize(560, 460)
         self._center(640, 520)
 
-        self.root.after(80, self._check_login_gate)
         self.root.after(120, self._initial_load)
         self.root.after(200, self._maybe_show_setup_wizard)
         self.root.after(2000, self._poll_game)
@@ -141,10 +135,8 @@ class LauncherLiteApp:
         header.grid(row=0, column=0, sticky="ew")
         header.columnconfigure(0, weight=1)
         ttk.Label(header, text=BRAND_SHORT, style="Title.TLabel").grid(row=0, column=0, sticky="w")
-        self.account_lbl = ttk.Label(header, text="Not signed in", style="Muted.TLabel")
-        self.account_lbl.grid(row=0, column=1, sticky="e", padx=(0, 10))
         self.ver_lbl = ttk.Label(header, text=f"v{LAUNCHER_VERSION}", style="Muted.TLabel")
-        self.ver_lbl.grid(row=0, column=2, sticky="e")
+        self.ver_lbl.grid(row=0, column=1, sticky="e")
 
         # Status bar
         self.status_bar = ttk.Frame(root, style="Bar.TFrame", padding=(16, 10))
@@ -171,17 +163,19 @@ class LauncherLiteApp:
 
         tools = ttk.Frame(card, style="Card.TFrame")
         tools.grid(row=3, column=0, sticky="ew", pady=(16, 0))
-        for i in range(4):
+        for i in range(5):
             tools.columnconfigure(i, weight=1)
         self.open_btn = ttk.Button(tools, text="Open Folder", command=self._open_folder)
         self.open_btn.grid(row=0, column=0, sticky="ew", padx=(0, 4))
-        ttk.Button(tools, text="News", command=self._open_news).grid(
+        ttk.Button(tools, text="CrewFixer", command=self._crewfixer).grid(
             row=0, column=1, sticky="ew", padx=4)
+        ttk.Button(tools, text="News", command=self._open_news).grid(
+            row=0, column=2, sticky="ew", padx=4)
         self.uninstall_btn = ttk.Button(
             tools, text="Uninstall", style="Danger.TButton", command=self._uninstall)
-        self.uninstall_btn.grid(row=0, column=2, sticky="ew", padx=4)
+        self.uninstall_btn.grid(row=0, column=3, sticky="ew", padx=4)
         ttk.Button(tools, text="Settings", command=self._open_settings).grid(
-            row=0, column=3, sticky="ew", padx=(4, 0))
+            row=0, column=4, sticky="ew", padx=(4, 0))
 
         # Footer
         footer = ttk.Frame(root, padding=(20, 0, 20, 14))
@@ -219,10 +213,7 @@ class LauncherLiteApp:
         gp = self._game_path()
         installed = gp is not None
 
-        if self._gated:
-            self.action_btn.configure(
-                text="SIGN IN REQUIRED", style="Big.TButton", state="disabled")
-        elif self._busy:
+        if self._busy:
             self.action_btn.configure(text="WORKING...", style="Big.TButton", state="disabled")
         elif self._running:
             self.action_btn.configure(
@@ -239,94 +230,8 @@ class LauncherLiteApp:
         self.open_btn.configure(state="normal" if installed else "disabled")
         self.uninstall_btn.configure(state="normal" if installed else "disabled")
 
-    # ------------------------------------------------------------------ account
-    def _check_login_gate(self):
-        """Require an itch.io sign-in before the launcher can be used."""
-        if self._closing:
-            return
-        if read_itch_token(self.config.get_wine_prefix()):
-            self._gated = False
-            self._refresh_account_ui(
-                {"token": True, "username": None, "among_us_name": None, "platforms": []})
-            self._load_profile()
-            self._refresh_state()
-            self._set_status("Ready", "info")
-            return
-
-        self._gated = True
-        self._refresh_state()
-        self._set_status("Sign in with itch.io to use the launcher.", "warning")
-        self._require_sign_in()
-
-    def _require_sign_in(self):
-        from gui_tk.login import LoginDialog
-        self._login_win = LoginDialog(
-            self.root,
-            ui=self.ui,
-            prefix=self.config.get_wine_prefix(),
-            on_status=lambda text: self._set_status(text, "warning"),
-            on_success=self._on_sign_in_success,
-        )
-        self._login_win.win.grab_set()
-        self._login_win.win.focus_set()
-        self.root.wait_window(self._login_win.win)
-        if self._gated and not self._closing:
-            self.shutdown()
-
-    def _on_sign_in_success(self):
-        self._gated = False
-        self._set_status("Login successful!", "success")
-        self._refresh_account_ui(
-            {"token": True, "username": None, "among_us_name": None, "platforms": []})
-        self._load_profile()
-        self._refresh_state()
-        if self._news_prompt_pending:
-            self._news_prompt_pending = False
-            self.root.after(400, self._prompt_news)
-
-    def _load_profile(self):
-        def work():
-            prefix = self.config.get_wine_prefix()
-            username = None
-            try:
-                username = fetch_itch_username(prefix, timeout=6)
-            except Exception:
-                logging.exception("Username fetch failed")
-            if username:
-                self.ui.call(lambda u=username: self._set_account_username(u))
-            try:
-                profile = fetch_itch_profile(prefix, username=username)
-            except Exception:
-                logging.exception("Profile fetch failed")
-                profile = {"token": True, "username": username,
-                           "among_us_name": None, "platforms": []}
-            self.ui.call(lambda p=profile: self._refresh_account_ui(p))
-        run_thread(work, "profile")
-
-    def _set_account_username(self, username):
-        self._refresh_account_ui(
-            {"token": True, "username": username, "among_us_name": None, "platforms": []})
-
-    def _refresh_account_ui(self, profile):
-        self._profile = profile
-        if profile.get("token"):
-            username = profile.get("username")
-            text = f"Logged in as {username}" if username else "Signed in"
-            self.account_lbl.configure(text=text, foreground=theme.SUCCESS)
-        else:
-            self.account_lbl.configure(text="Not signed in", foreground=theme.TEXT_MUTED)
-        hook = self._profile_hook
-        if hook:
-            try:
-                hook(profile)
-            except Exception:
-                logging.debug("Profile hook failed", exc_info=True)
-
     # ------------------------------------------------------------------ primary
     def _on_primary(self):
-        if self._gated:
-            self._check_login_gate()
-            return
         if self._running:
             self.game.stop()
             return
@@ -342,7 +247,7 @@ class LauncherLiteApp:
                 v = self.config.get_version()
                 if v:
                     self.current_version = v
-                latest = self.network.fetch_text(VERSION_URL)
+                latest = self.network.get_latest_version()
                 if latest:
                     self.latest_version = latest
                 self.ui.call(self._refresh_state)
@@ -375,9 +280,6 @@ class LauncherLiteApp:
 
     def _prompt_news(self):
         if self._closing or not self._news_unseen or self.news_item is None:
-            return
-        if self._gated:
-            self._news_prompt_pending = True
             return
         self._news_unseen = False
         news_feed.mark_seen(self.config, self.news_item)
@@ -431,7 +333,7 @@ class LauncherLiteApp:
         version = self.latest_version
         if not version:
             self._set_status("Fetching version info...", "info")
-            version = self.network.fetch_text(VERSION_URL)
+            version = self.network.get_latest_version()
         if not version:
             self._set_status("Failed to fetch version info", "danger")
             return
@@ -449,7 +351,7 @@ class LauncherLiteApp:
                     self.current_version = version
             except Exception as e:
                 logging.exception("Install failed")
-                self.ui.call(lambda: self._set_status(f"Error: {e}", "danger"))
+                self.ui.call(lambda msg=f"Error: {e}": self._set_status(msg, "danger"))
             finally:
                 self.ui.call(self._busy_off)
                 self.ui.call(self._refresh_state)
@@ -528,6 +430,31 @@ class LauncherLiteApp:
         return result["value"]
 
     # ------------------------------------------------------------------ actions
+    def _crewfixer(self):
+        gp = self._game_path()
+        if gp is None:
+            messagebox.showwarning("Error", "Game not installed!", parent=self.root)
+            return
+        if self._busy:
+            return
+        self._busy_on()
+        self._set_status("Installing CrewFixer...", "info")
+        self._set_progress(0)
+
+        def work():
+            try:
+                ok = self.game.install_crewfixer(gp)
+                if not ok:
+                    self.ui.call(lambda: self._set_status(
+                        "CrewFixer could not be installed", "danger"))
+            except Exception as e:
+                logging.exception("CrewFixer failed")
+                self.ui.call(lambda msg=f"Error: {e}": self._set_status(msg, "danger"))
+            finally:
+                self.ui.call(self._busy_off)
+                self.ui.call(self._refresh_state)
+        run_thread(work, "crewfixer")
+
     def _open_folder(self):
         gp = self._game_path()
         if gp:

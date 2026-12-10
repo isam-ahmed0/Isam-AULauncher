@@ -8,7 +8,6 @@ const VIEWS = [
   "regions",
   "news",
   "updates",
-  "profile",
   "settings",
   "about",
 ] as const;

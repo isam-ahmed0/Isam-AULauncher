@@ -13,3 +13,4 @@ Everything here is still available in the Git history as well.
 | `dummy/` | Layout sketch (`sidebar-and-game.py`) used while designing the UI | Design scratch file |
 | `circleci-draft/` | Older CircleCI draft config | Superseded by `.circleci/config.yml` |
 | `setup-useless.sh` | Early draft of `ux/setup.sh` | Superseded by `ux/setup.sh` |
+| `itch-login/` | Itch Login Fixer app, launcher OAuth flow (`itch_oauth.py`, `itch_auth.py`), Qt/Tk login dialogs and the Qt profile page | Login is no longer launcher-managed; the game now handles sign-in itself and builds never include the fixer |

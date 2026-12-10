@@ -26,28 +26,13 @@ import sys
 import threading
 from pathlib import Path
 
-from config import VERSION_URL, LAUNCHER_VERSION, APP_NAME
+from config import LAUNCHER_VERSION, APP_NAME
 from file_manager import FileManager
 from platform_utils import IS_LINUX, IS_WINDOWS, default_game_dir, wine_prefix
 try:
     import platform
 except Exception:
     platform = None
-try:
-    # ``itch_login``/``clear_itch_token`` live on AppContext (they are built on
-    # ItchOAuthFlow); importing them here would fail and silently disable every
-    # itch.io helper on this context.
-    from itch_oauth import (
-        fetch_itch_profile,
-        fetch_itch_username,
-        read_itch_token,
-        save_itch_token,
-    )
-except Exception:
-    fetch_itch_profile = None
-    fetch_itch_username = None
-    read_itch_token = None
-    save_itch_token = None
 
 
 BUILTIN_GUIS = [
@@ -433,7 +418,7 @@ class AppContext:
                     pass
             return False
         if not version:
-            version = self.network.fetch_text(VERSION_URL)
+            version = self.network.get_latest_version()
         if not version:
             if status:
                 try:
@@ -462,6 +447,32 @@ class AppContext:
 
     def update_game(self, *args, **kwargs):
         return self.install(*args, **kwargs)
+
+    def install_crewfixer(self, progress=None, status=None):
+        """Download CrewFixer and extract it into the game folder."""
+        gp = self.game_path()
+        if not gp:
+            if status:
+                try:
+                    status("No install folder selected", "danger")
+                except Exception:
+                    pass
+            return False
+        if progress:
+            try:
+                self.game.on_progress = progress
+            except Exception:
+                pass
+        if status:
+            try:
+                self.game.on_status = status
+            except Exception:
+                pass
+        try:
+            return bool(self.game.install_crewfixer(gp))
+        except Exception as e:
+            self.log(f"crewfixer error: {e}")
+            return False
 
     def launch(self, profile=None, method=None):
         """Launch the game using the configured Wine/Proton + GPU setup (Linux)."""
@@ -712,115 +723,6 @@ class AppContext:
                 pass
             return False
 
-    # -- itch.io --------------------------------------------------------
-    def _itch_prefix(self):
-        """Prefix the token file lives in (Linux only)."""
-        if IS_WINDOWS:
-            return None
-        try:
-            return self.config.get_wine_prefix()
-        except Exception:
-            return None
-
-    def itch_login(self, callback=None, on_error=None, open_browser=True):
-        """Start the itch.io OAuth flow.
-
-        Returns the running :class:`itch_oauth.ItchOAuthFlow` (truthy) on
-        success or ``None`` when the callback port (7890) is busy.  On success
-        the token is saved to the same file the game reads and ``callback`` is
-        called with the token.  Callbacks fire from the OAuth server thread.
-        """
-        try:
-            from itch_oauth import ItchOAuthFlow, save_itch_token
-        except Exception as e:
-            self.log(f"itch login unavailable: {e}")
-            if on_error:
-                on_error(str(e))
-            return None
-
-        prefix = self._itch_prefix()
-        flow = ItchOAuthFlow()
-
-        def _on_token(token):
-            try:
-                save_itch_token(token, prefix)
-            except OSError as e:
-                self.log(f"itch token save failed: {e}")
-                if on_error:
-                    on_error(f"Could not save token: {e}")
-                return
-            self.log("itch.io login successful")
-            if callback:
-                try:
-                    callback(token)
-                except Exception:
-                    pass
-
-        flow.on_token = _on_token
-        if on_error:
-            flow.on_failed = lambda msg: on_error(msg)
-            flow.on_timed_out = lambda: on_error("itch.io login timed out. Try again.")
-
-        try:
-            flow.start()
-        except OSError as e:
-            self.log(f"itch login could not start: {e}")
-            if on_error:
-                on_error(
-                    "itch.io login could not start: port 7890 is in use. "
-                    "Close the Itch Login Fixer and try again.")
-            return None
-
-        if open_browser:
-            import webbrowser
-            try:
-                webbrowser.open(flow.auth_url())
-            except Exception:
-                pass
-        return flow
-
-    def get_itch_profile(self, timeout=8.0):
-        if fetch_itch_profile is None:
-            return {}
-        try:
-            return fetch_itch_profile(timeout=timeout)
-        except Exception:
-            return {}
-
-    def get_itch_username(self, timeout=8.0):
-        if fetch_itch_username is None:
-            return None
-        try:
-            return fetch_itch_username(timeout=timeout)
-        except Exception:
-            return None
-
-    def get_itch_token(self):
-        if read_itch_token is None:
-            return None
-        try:
-            return read_itch_token()
-        except Exception:
-            return None
-
-    def save_itch_token(self, token):
-        if save_itch_token is None:
-            return None
-        try:
-            return save_itch_token(token)
-        except Exception:
-            return None
-
-    def clear_itch_token(self):
-        try:
-            from itch_oauth import itch_token_file
-            target = itch_token_file(self._itch_prefix())
-            if target.exists():
-                target.unlink()
-            return True
-        except Exception:
-            return False
-
     # -- misc -----------------------------------------------------------
     @property
     def APP_NAME(self):
@@ -891,7 +793,7 @@ class AppContext:
         try:
             if current_version is None:
                 current_version = self.version()
-            latest = self.network.fetch_text(VERSION_URL)
+            latest = self.network.get_latest_version()
             if not latest:
                 return False, current_version
             return latest != current_version, latest
@@ -900,7 +802,7 @@ class AppContext:
 
     def get_latest_version(self):
         try:
-            return self.network.fetch_text(VERSION_URL)
+            return self.network.get_latest_version()
         except Exception:
             return None
 
@@ -956,7 +858,7 @@ class AppContext:
         return len(self.list_mods())
 
 
-AppContext.__doc__ = AppContext.__doc__ + "\n\nCustom GUIs have full access to profiles, mods, settings, downloads, itch.io auth, and more."
+AppContext.__doc__ = AppContext.__doc__ + "\n\nCustom GUIs have full access to profiles, mods, settings, downloads, CrewFixer, and more."
 
 
 def load_custom_gui(name, config):

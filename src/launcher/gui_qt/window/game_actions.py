@@ -1,5 +1,4 @@
 import os
-import sys
 import shutil
 import logging
 from pathlib import Path
@@ -9,7 +8,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt
 
-from config import DEFAULT_GAME_DIR, VERSION_URL
+from config import DEFAULT_GAME_DIR
 from file_manager import FileManager
 import gui_qt.theme as theme
 from gui_qt.zipextract import list_contents, extract_to
@@ -63,6 +62,31 @@ class GameActionsMixin:
     def _cb_uninstall(self):
         self._uninstall_game()
 
+    def _cb_crewfixer(self):
+        self._apply_crewfixer()
+
+    def _apply_crewfixer(self):
+        """Tools action: download CrewFixer and extract it into the game folder."""
+        gp = self.config.get_game_path()
+        if not gp or not gp.is_dir():
+            QMessageBox.warning(self.window, "Error", "Game not installed!")
+            return
+
+        def go():
+            try:
+                self._invoke_main(self._busy_on)
+                ok = self.game.install_crewfixer(gp)
+                if not ok:
+                    self._invoke_main(lambda: QMessageBox.warning(
+                        self.window, "CrewFixer",
+                        "CrewFixer could not be installed.\nCheck the log for details."))
+            except Exception as exc:
+                self._invoke_main(lambda msg=str(exc): QMessageBox.warning(
+                    self.window, "CrewFixer", msg))
+            finally:
+                self._invoke_main(self._busy_off)
+        self._run(go)
+
     def _open_version_picker(self):
         from gui_qt.version_picker import VersionPickerDialog
         releases = getattr(self, 'available_versions', [])
@@ -87,7 +111,7 @@ class GameActionsMixin:
                 self._releases_error = err
                 self._invoke_main(lambda: callback(versions, err))
             except Exception as e:
-                self._invoke_main(lambda: callback([], str(e)))
+                self._invoke_main(lambda err=str(e): callback([], err))
         self._run(go)
 
     def _download_version(self, version_tag: str):
@@ -135,7 +159,7 @@ class GameActionsMixin:
                     self.discord.update_status("Updating Game", "Downloading...")
                 latest = self.latest_version
                 if latest == "Checking...":
-                    latest = self.network.fetch_text(VERSION_URL)
+                    latest = self.network.get_latest_version()
                     if not latest:
                         self._invoke_main(lambda: self._set_status("Failed to fetch version info", "danger"))
                         return
@@ -179,7 +203,7 @@ class GameActionsMixin:
                     self.game.update_progress.disconnect(on_progress)
                     self.game.status_message.disconnect(on_status)
             except Exception as e:
-                self._invoke_main(lambda: self._set_status(f"Error: {e}", "danger"))
+                self._invoke_main(lambda msg=f"Error: {e}": self._set_status(msg, "danger"))
             finally:
                 self._invoke_main(self._busy_off)
                 self._invoke_main(self._update_main_btn)

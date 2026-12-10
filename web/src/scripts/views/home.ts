@@ -72,6 +72,14 @@ export function initHome(): void {
     render();
   });
   on("verify_result", (data) => showVerifyResult(data));
+  on("crewfixer_done", (data) => {
+    hideProgress();
+    if (data?.ok) {
+      toast({ title: "CrewFixer", message: "Patch files installed.", level: "success" });
+    } else {
+      toast({ title: "CrewFixer failed", message: "Check the log for details.", level: "danger" });
+    }
+  });
   on("versions_result", (data) => {
     versionsLoaded = true;
     renderVersions(data?.versions ?? [], data?.error);
@@ -222,6 +230,19 @@ async function runQuickAction(action: string): Promise<void> {
       const res = await api<{ message?: string }>("game_create_shortcut");
       if (res.ok) toast({ title: "Shortcut", message: res.data?.message ?? "Created.", level: "success" });
       else toast({ title: "Shortcut failed", message: res.error, level: "danger" });
+      break;
+    }
+    case "crewfixer": {
+      if (!store.game.installed) {
+        toast({ title: "CrewFixer", message: "Install the game first.", level: "warning" });
+        break;
+      }
+      const res = await api("crewfixer_install");
+      if (!res.ok) {
+        toast({ title: "CrewFixer failed", message: res.error, level: "danger" });
+        break;
+      }
+      showProgress(0, "Installing CrewFixer…");
       break;
     }
   }

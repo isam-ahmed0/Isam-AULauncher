@@ -29,7 +29,6 @@
 !define SRC_ICON      "${ROOT}\src\launcher\resources\icon.ico"
 !define SIDEBAR_BMP   "${ROOT}\installer\sidebar.bmp"
 !define LAUNCHER_DIR  "${ROOT}\dist\CrewLauncher"
-!define FIXER_DIR     "${ROOT}\dist\Itch_Login_Fixer"
 !define SEVENZ_EXE    "${ROOT}\release\7z.exe"
 !define BEPMODS_ZIP   "${ROOT}\release\bepmods.zip"
 
@@ -120,14 +119,6 @@ Section "CrewLauncher (required)" SecMain
   WriteRegStr HKCU "Software\${APP_NAME}" "Install_Location" "$INSTDIR"
 SectionEnd
 
-Section "Itch Login Fixer" SecFixer
-  SectionIn RO
-  ; Install fixer into subfolder (avoids _internal/ conflict with launcher)
-  SetOutPath "$INSTDIR\Fixer"
-  File /r "${FIXER_DIR}\*.*"
-  CreateShortcut "$SMPROGRAMS\${APP_SHORT}\Itch Login Fixer.lnk" "$INSTDIR\Fixer\Itch_Login_Fixer.exe"
-SectionEnd
-
 Section "Support tools (7-zip + mods)" SecTools
   SectionIn RO
   SetOutPath "$INSTDIR"
@@ -142,7 +133,6 @@ SectionEnd
 ;------------------------------- Component descriptions --------------------
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMain}    "Core launcher files (required)."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecFixer}   "Itch.io login fix tool."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecTools}   "7-Zip and BepInEx mod files."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "Create a shortcut on your Desktop."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
@@ -152,13 +142,12 @@ Section "Uninstall"
   ; Start menu
   Delete "$SMPROGRAMS\${APP_SHORT}\${APP_SHORT}.lnk"
   Delete "$SMPROGRAMS\${APP_SHORT}\Uninstall ${APP_SHORT}.lnk"
-  Delete "$SMPROGRAMS\${APP_SHORT}\Itch Login Fixer.lnk"
   RMDir  "$SMPROGRAMS\${APP_SHORT}"
 
   ; Desktop
   Delete "$DESKTOP\${APP_SHORT}.lnk"
 
-  ; Remove entire install folder (launcher + fixer + all files)
+  ; Remove entire install folder
   RMDir  /r "$INSTDIR"
 
   ; Registry

@@ -12,7 +12,7 @@ import logging
 import subprocess
 from pathlib import Path
 
-from config import VERSION_URL, GITHUB_REPO, ISAM_CLIENT_URL
+from config import GAME_REPO, GAME_ASSET_NAME, CREWFIXER_URL, ISAM_CLIENT_URL
 from network import NetworkManager
 from file_manager import FileManager
 
@@ -164,15 +164,16 @@ class GameCore:
     # ---------------------------------------------------------------- update
     def check_update(self, current_version: str) -> tuple[bool, str]:
         """Check for updates. Returns (needs_update, latest_version)."""
-        latest = self.network.fetch_text(VERSION_URL)
+        latest = self.network.get_latest_version()
         if not latest:
             return False, current_version
         return latest != current_version, latest
 
     def download_update(self, version: str, game_path: Path) -> bool:
         """Download and extract game update. Blocks until done."""
-        url = f"https://github.com/{GITHUB_REPO}/releases/download/{version}/app.zip"
-        cache_path = self.config.cache_dir / f"{version}.app.zip"
+        url = (f"https://github.com/{GAME_REPO}/releases/download/"
+               f"{version}/{GAME_ASSET_NAME}")
+        cache_path = self.config.cache_dir / f"{version}.{GAME_ASSET_NAME}"
 
         if cache_path.exists() and cache_path.stat().st_size > 0:
             self._status(f"Using cached v{version}", "info")
@@ -216,6 +217,10 @@ class GameCore:
 
         self._status("Installing isam-client...", "info")
         self._install_isam_client(game_path)
+
+        self._status("Installing CrewFixer...", "info")
+        if not self.install_crewfixer(game_path):
+            self._status("CrewFixer could not be installed (game still usable)", "warning")
 
         self.config.set_version(version)
         self.config.set_game_path(game_path)
@@ -268,3 +273,45 @@ class GameCore:
             return
         FileManager.safe_delete(zf)
         self._status("isam-client installed!", "success")
+
+    def install_crewfixer(self, game_path=None) -> bool:
+        """Download CrewFixAll.zip and extract it into the game folder."""
+        game_path = Path(game_path) if game_path else self.config.get_game_path()
+        if not game_path:
+            self._status("Set the game folder before running CrewFixer", "danger")
+            return False
+        if not game_path.is_dir():
+            self._status("Game folder not found — install the game first", "danger")
+            return False
+
+        zf = self.config.cache_dir / "CrewFixAll.zip"
+        self._status("Downloading CrewFixer...", "info")
+
+        def prog(cur, total, spd):
+            pct = cur / total * 100 if total else 0
+            self._progress(pct)
+            self._status(
+                f"CrewFixer: {pct:.1f}% — "
+                f"{FileManager.format_size(spd)}/s", "info")
+
+        if not self.network.download_file(CREWFIXER_URL, zf, prog):
+            if zf.exists() and zf.stat().st_size > 0:
+                self._status("CrewFixer download failed — using cached copy", "warning")
+            else:
+                self._status("Failed to download CrewFixer", "danger")
+                return False
+
+        self._status("Extracting CrewFixer...", "info")
+
+        def xp(cur, total):
+            pct = cur / total * 100 if total else 0
+            self._progress(pct)
+            self._status(f"CrewFixer: {pct:.0f}%", "info")
+
+        if not FileManager.extract_zip(zf, game_path, xp):
+            self._status("CrewFixer extraction failed", "danger")
+            return False
+
+        FileManager.safe_delete(zf)
+        self._status("CrewFixer installed!", "success")
+        return True

@@ -77,7 +77,7 @@ def main(context):           # required
 | `context.run_thread(target, *args, **kwargs)`, `context.run_async(fn, callback=None)` | Threading helpers |
 | `context.extract_zip(zip_path, extract_to, cb)`, `context.delete(path)`, `context.format_size(b)`, `context.open_folder(path=None)` | File utilities |
 | `context.show_message(title, msg)`, `context.show_error(title, msg)` | Simple dialogs |
-| `context.itch_login(callback=None)`, `context.get_itch_profile(timeout=8.0)`, `context.get_itch_username(timeout=8.0)`, `context.get_itch_token()`, `context.save_itch_token(token)`, `context.clear_itch_token()` | itch.io auth/profile |
+| `context.install_crewfixer(progress=None, status=None)` | Download CrewFixer and extract it into the game folder |
 | `context.APP_NAME`, `context.LAUNCHER_VERSION`, `context.IS_WINDOWS`, `context.IS_LINUX`, `context.get_platform()` | App info/platform |
 | `context.get_wine_prefix()`, `context.get_wine_binary()`, `context.get_gpu()`, `context.set_gpu(id)`, `context.set_wine_binary(path)`, `context.get_default_game_dir()` | Linux/Wine helpers |
 | `context.check_update(current_version=None)`, `context.get_latest_version()`, `context.restart_launcher()`, `context.get_launcher_log_path()` | Updates/system |

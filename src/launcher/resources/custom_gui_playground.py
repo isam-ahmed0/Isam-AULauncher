@@ -47,8 +47,7 @@ def main(context):
         latest_text.set("Checking the update server...")
 
         def work():
-            from config import VERSION_URL     # the launcher's version file
-            newest = context.network.fetch_text(VERSION_URL)
+            newest = context.network.get_latest_version()
             root.after(0, lambda: on_reply(newest))
 
         def on_reply(newest):

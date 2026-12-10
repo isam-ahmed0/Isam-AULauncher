@@ -12,7 +12,6 @@ import { initAssets, loadAssets } from "./views/assets";
 import { initBrowse, loadCatalog } from "./views/browse";
 import { initRegions, loadRegions } from "./views/regions";
 import { initNews, loadNews } from "./views/news";
-import { initAccount, loadAccount } from "./views/account";
 import { initSettings, loadSettings } from "./views/settings";
 import { applyWebTheme, effectiveWebTheme, forcedEventName } from "./theme";
 import { WINTER_EVENT, applyWinterFx, initWinterFx, useEventBackground } from "./winter";
@@ -155,7 +154,6 @@ async function boot(): Promise<void> {
   initBrowse();
   initRegions();
   initNews();
-  initAccount();
   initSettings();
   initUpdates();
   initAbout();
@@ -167,7 +165,6 @@ async function boot(): Promise<void> {
     if (view === "browse") void loadCatalog(false);
     if (view === "regions") void loadRegions();
     if (view === "news") void loadNews(false);
-    if (view === "profile") void loadAccount();
     if (view === "settings") void loadSettings(false);
     if (view === "updates") void loadUpdates();
     if (view === "about") void loadAbout();

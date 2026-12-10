@@ -74,7 +74,6 @@ jobs:
             --add-data "src\launcher\resources\icon.ico;resources" ^
             --add-data "src\launcher\resources\splash.png;resources" ^
             --add-data "src\launcher\resources\phosphor-icons;resources\phosphor-icons" ^
-            --add-data "src\launcher\resources\login;resources\login" ^
             --add-data "src\launcher\resources\web;resources\web" ^
             --add-data "DOC;DOC" ^
             --add-data "release\bepmods.zip;." ^
@@ -112,16 +111,6 @@ jobs:
             --exclude-module PySide6.QtWebChannel ^
             --exclude-module dearpygui ^
             src\launcher\main.py
-
-      - name: Build Itch Login Fixer (PyInstaller)
-        shell: cmd
-        run: |
-          pyinstaller --noconfirm --onedir --windowed --noupx ^
-            --name Itch_Login_Fixer ^
-            --icon src\fixer\assets\icon.ico ^
-            --hidden-import customtkinter ^
-            --collect-submodules customtkinter ^
-            src\fixer\Itch_Login_Fixer.py
 
       - name: Create portable All.zip
         run: python build/package_all_zip.py

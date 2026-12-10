@@ -145,7 +145,7 @@ class SetupWizard(QDialog):
             warn.setObjectName("mutedText")
             warn.setWordWrap(True)
             lay.addWidget(warn)
-        prefix = QLabel(f"Game/login prefix: {self.config.get_wine_prefix()}")
+        prefix = QLabel(f"Game prefix: {self.config.get_wine_prefix()}")
         prefix.setObjectName("mutedText")
         prefix.setWordWrap(True)
         lay.addWidget(prefix)

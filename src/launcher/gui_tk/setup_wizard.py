@@ -115,7 +115,7 @@ class SetupWizard:
             ttk.Label(page,
                 text="No Wine/Proton runner was found. Install Wine or a Proton build.",
                 style="CardMuted.TLabel", wraplength=400, justify="left").pack(anchor="w")
-        ttk.Label(page, text=f"Game/login prefix: {self.config.get_wine_prefix()}",
+        ttk.Label(page, text=f"Game prefix: {self.config.get_wine_prefix()}",
             style="CardMuted.TLabel", wraplength=400).pack(anchor="w")
         return page
 

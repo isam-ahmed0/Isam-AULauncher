@@ -17,7 +17,7 @@ call "%~dp0_version.bat"
 echo Using version: %VERSION% (file %FILE_VERSION%)
 
 echo ============================================================
-echo  [1/3] Building CrewLauncher
+echo  [1/2] Building CrewLauncher
 echo ============================================================
 pyinstaller --noconfirm --onedir --windowed --noupx ^
   --name CrewLauncher ^
@@ -28,18 +28,7 @@ pyinstaller --noconfirm --onedir --windowed --noupx ^
 
 echo.
 echo ============================================================
-echo  [2/3] Building Itch_Login_Fixer
-echo ============================================================
-pyinstaller --noconfirm --onedir --windowed --noupx ^
-  --name Itch_Login_Fixer ^
-  --icon src\fixer\assets\icon.ico ^
-  --hidden-import customtkinter ^
-  --collect-submodules customtkinter ^
-  src\fixer\Itch_Login_Fixer.py || exit /b 1
-
-echo.
-echo ============================================================
-echo  [3/3] Locating NSIS and compiling installer
+echo  [2/2] Locating NSIS and compiling installer
 echo ============================================================
 set "MAKENSIS="
 if exist "%ProgramFiles(x86)%\NSIS\makensis.exe" set "MAKENSIS=%ProgramFiles(x86)%\NSIS\makensis.exe"

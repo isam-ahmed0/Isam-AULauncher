@@ -34,10 +34,6 @@ if not exist "dist\CrewLauncher_cx\CrewLauncher.exe" (
   echo ERROR: dist\CrewLauncher_cx\CrewLauncher.exe not found
   exit /b 1
 )
-if not exist "dist\CrewLauncher_cx\Itch_Login_Fixer.exe" (
-  echo ERROR: dist\CrewLauncher_cx\Itch_Login_Fixer.exe not found
-  exit /b 1
-)
 echo Build output verified.
 
 echo.

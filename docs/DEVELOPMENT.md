@@ -67,7 +67,6 @@ modules under `web/src/scripts/views/`; add a matching Astro component in
 | Windows launcher | `build\build_launcher.bat` | `dist\CrewLauncher\` |
 | Windows Lite | `build\build_launcher_lite.bat` | `dist\CrewLauncher_Lite\` |
 | Windows offline/installers | `build\build_offline.bat`, `build\build_installer.bat` | `dist\` + NSIS setup exe |
-| Fixer | `build\build_fixer.bat` | `dist\Itch_Login_Fixer\` |
 | cx_Freeze variant | `build\build_launcher_cx.bat` | `dist\CrewLauncher_cx\` |
 | Installer only | `installer\CrewLauncher.nsi` via `build\just_*_installer.bat` | setup exe |
 
@@ -117,8 +116,9 @@ raw-GitHub doc URLs and runtime downloads depend on those exact paths.
 The News page (Web sidebar / Qt sidebar / Lite News button) shows the remote announcement
 served from `release/message.txt` on the `crew` branch of
 `isam-ahmed0/Isam-AULauncher` (`MESSAGE_URL`; see `src/launcher/news.py`).
-The game-files repo (`jogamerforgames2021/AmongUsLauncherNew`) is not used for
-messages.
+The game builds themselves are published as releases in
+`isam-ahmed0/au_mods` (tag = game version, asset = `game.zip`); CrewFixer is
+fetched from `isam-ahmed0/crewfixer`.
 
 - Edit `release/message.txt` in Markdown — links `[text](url)` and images
   `![alt](https://.../img.png)` are supported (host images on GitHub raw).

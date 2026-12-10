@@ -18,8 +18,6 @@ class SettingsDialog:
         self.app = app
         self.config = app.config
         self.settings = self.config.settings
-        self._app_profile_hook = getattr(app, "_profile_hook", None)
-        app._profile_hook = self._on_profile
 
         self.win = tk.Toplevel(parent)
         self.win.title("Settings")
@@ -147,17 +145,8 @@ class SettingsDialog:
             self.wine_combo.current(idx)
             self.wine_combo.bind("<<ComboboxSelected>>", lambda _e: self._save_wine())
 
-            ttk.Label(body, text=f"Game/login prefix: {self.config.get_wine_prefix()}",
+            ttk.Label(body, text=f"Game prefix: {self.config.get_wine_prefix()}",
                 style="CardMuted.TLabel", wraplength=380).pack(anchor="w", pady=(8, 0))
-
-        # --- Account ---
-        ttk.Separator(body, orient="horizontal").pack(fill="x", pady=10)
-        ttk.Label(body, text="Account", style="Heading.TLabel").pack(anchor="w")
-        self.acc_lbl = ttk.Label(body, text=self._account_text(),
-                                 style="CardMuted.TLabel", wraplength=380, justify="left")
-        self.acc_lbl.pack(anchor="w")
-        ttk.Button(body, text="Sign in with itch.io", style="Primary.TButton",
-                   command=self._sign_in).pack(anchor="w", pady=(6, 0))
 
         # --- Game info ---
         ttk.Separator(body, orient="horizontal").pack(fill="x", pady=10)
@@ -332,40 +321,7 @@ class SettingsDialog:
         self._gpus = graphics.detect_gpus()
         self._wines = graphics.detect_runners()
 
-    def _sign_in(self):
-        from gui_tk.login import LoginDialog
-        LoginDialog(
-            self.win,
-            ui=self.app.ui,
-            prefix=self.config.get_wine_prefix(),
-            on_success=self._on_sign_in_success,
-        )
-
-    def _account_text(self):
-        profile = getattr(self.app, "_profile", {}) or {}
-        if profile.get("token") and profile.get("username"):
-            return f"Signed in as {profile['username']}."
-        if profile.get("token"):
-            return "Signed in."
-        return "Sign in so Among Us can play online."
-
-    def _on_profile(self, profile):
-        try:
-            self.acc_lbl.configure(text=self._account_text())
-        except Exception:
-            pass
-
-    def _on_sign_in_success(self):
-        app_profile = {"token": True, "username": None, "among_us_name": None, "platforms": []}
-        try:
-            self.app._profile = app_profile
-            self.acc_lbl.configure(text="Signed in.")
-        except Exception:
-            pass
-        self.app._on_sign_in_success()
-
     def _close(self):
-        self.app._profile_hook = self._app_profile_hook
         try:
             self.win.destroy()
         except Exception:

@@ -1,11 +1,11 @@
 @echo off
-REM Build CrewLauncher + Itch Login Fixer with Cx_Freeze.
+REM Build CrewLauncher with Cx_Freeze.
 REM
 REM Requirements:
 REM   1. Python on PATH (or activate your venv)
 REM   2. pip install -r build\requirements.txt
 REM
-REM Produces: dist\CrewLauncher_cx\CrewLauncher.exe + Itch_Login_Fixer.exe
+REM Produces: dist\CrewLauncher_cx\CrewLauncher.exe
 setlocal
 cd /d "%~dp0.."
 
@@ -25,6 +25,5 @@ echo.
 echo ============================================================
 echo  Built: dist\CrewLauncher_cx\
 echo    CrewLauncher.exe
-echo    Itch_Login_Fixer.exe
 echo ============================================================
 pause

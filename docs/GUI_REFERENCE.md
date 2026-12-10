@@ -16,7 +16,7 @@ PySide6 (Qt6) dark-theme launcher for Among Us. Steam/Epic-style sidebar layout 
 - **Language**: Python 3.10+
 - **Styling**: QSS (Qt Style Sheets) — generated dynamically from palette dicts
 - **Rendering**: Custom `paintEvent()` on HeroBanner and ThemeCard (not QLabel)
-- **Animations**: Only 3 exist: opacity hover on nav buttons, splash fade-out, slideshow timer
+- **Animations**: Only 2 exist: opacity hover on nav buttons, splash fade-out
 
 ---
 
@@ -29,7 +29,6 @@ src/launcher/gui_qt/
 ├── widgets.py            # HeroBanner, enable_hover_glow(), SIDEBAR_W
 ├── splash.py             # SplashScreen (PNG-based, fade-out only)
 ├── video_splash.py       # VideoSplash (WebM video splash)
-├── login.py              # LoginWindow + _RightSidebar (OAuth, slideshow)
 ├── game.py               # GameManager (download, launch, process mgmt)
 ├── regions.py            # RegionManager
 ├── profiles.py           # ProfileManager (directory junctions)
@@ -53,7 +52,6 @@ src/launcher/gui_qt/
 │   ├── region_editor.py  # RegionEditorMixin
 │   ├── mod_manager.py    # ModManagerMixin
 │   ├── mod_browser.py    # ModBrowserMixin
-│   ├── itch_profile.py   # ItchProfileMixin
 │   └── updater.py        # UpdaterMixin
 └── assets_manager/       # AU-Assets-Swapper resource-pack manager
     ├── __init__.py
@@ -77,10 +75,9 @@ src/launcher/gui_qt/
 │  │          │  ┌──────────────────────────────────────┐││
 │  │ [Brand]  │  │           PAGE CONTENT               │││
 │  │ [Sub]    │  │                                      │││
-│  │ ──────── │  │  (HeroBanner at top of Game/Profile) │││
+│  │ ──────── │  │  (HeroBanner at top of Game) │││
 │  │ [Game] ◄ │  │                                      │││
-│  │ [Tools]  │  │  (ScrollArea for Tools/Mods/Profile) │││
-│  │ [Profile]│  │                                      │││
+│  │ [Tools]  │  │  (ScrollArea for Tools/Mods) │││
 │  │ [Mods]   │  │  (Settings/About inline)             │││
 │  │ [Settings│  │                                      │││
 │  │ [About]  │  └──────────────────────────────────────┘││
@@ -110,15 +107,15 @@ src/launcher/gui_qt/
 |-------|------|---------------|-------------|-----------|
 | 0 | Game | `_build_game_page()` | No | Yes |
 | 1 | Tools | `_build_tools_page()` | Yes | No |
-| 2 | Profile | `_build_profile_page()` | Yes | Yes |
-| 3 | Mods | `_build_mods_page()` | Yes | No |
-| 4 | Settings | `SettingsPage` (dialogs.py) | Yes | No |
-| 5 | About | `AboutPage` (dialogs.py) | Yes | No |
-| 6 | Assets | `_build_assets_page()` | No | No |
-| 8 | Mod Browser | `ModBrowserPage()` (`gui_qt/mod_browser.py`) | No | No |
+| 2 | Mods | `_build_mods_page()` | Yes | No |
+| 3 | Settings | `SettingsPage` (dialogs.py) | Yes | No |
+| 4 | About | `AboutPage` (dialogs.py) | Yes | No |
+| 5 | Assets | `_build_assets_page()` | No | No |
+| 6 | News | `_build_news_page()` | Yes | No |
+| 7 | Mod Browser | `ModBrowserPage()` (`gui_qt/mod_browser.py`) | No | No |
 
 ### Page Margins
-- Game/Profile: 32, 20, 32, 20 (content below hero)
+- Game: 32, 20, 32, 20 (content below hero)
 - Tools/Mods/Settings/About: 32, 20, 32, 20
 
 ### Assets Manager (page 6)
@@ -165,7 +162,7 @@ def enable_hover_glow(widget, duration=150):
     # On enter: fade to 0.85 (DIMS — unconventional)
     # On leave: fade back to 1.0
 ```
-Applied to: All 9 nav buttons in sidebar
+Applied to: All 8 nav buttons in sidebar
 **Problem**: Dims on hover instead of brightening. Most launchers brighten/glow.
 
 ### 2. Splash Fade-Out (splash.py:66-75)
@@ -177,12 +174,6 @@ fade_out.setEndValue(0.0)
 fade_out.setEasingCurve(QEasingCurve.Type.InCubic)
 ```
 **Missing**: No fade-IN. Splash appears instantly at full opacity.
-
-### 3. Login Slideshow Timer (login.py:140)
-```python
-self._slide_timer.start(5000)  # 5 second interval
-```
-**Missing**: No cross-fade between slides. Hard cut.
 
 ---
 
@@ -280,7 +271,7 @@ CURRENT_THEME
 
 ### LauncherApp (window/main.py)
 - Main window controller
-- Inherits: GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrowserMixin, ItchProfileMixin, UpdaterMixin, AssetsManagerMixin
+- Inherits: GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrowserMixin, UpdaterMixin, AssetsManagerMixin
 - Has: `self.window` (QMainWindow), `self.pages` (QStackedWidget), `self.nav_buttons` dict
 - Page switch: `_switch_page(index, label)` — instant swap, no animation
 
@@ -295,12 +286,6 @@ CURRENT_THEME
 - Shows status text at bottom
 - Fade-out only (150ms)
 - No fade-in
-
-### LoginWindow (login.py)
-- Split: left content (40px margins) + right sidebar (400px fixed)
-- Right sidebar: image/GIF/slideshow with gradient fallback
-- Slideshow: 5s interval, hard cut between slides
-- OAuth flow opens browser, polls localhost
 
 ### _ThemeCard (dialogs.py)
 - Fixed 140×78px clickable frame
@@ -330,12 +315,6 @@ CURRENT_THEME
    - How: Animate windowOpacity 0→1 over 300ms on show
    - Effort: ~5 lines
    - Impact: HIGH — splash appears abruptly
-
-4. **Slideshow cross-fade**
-   - Where: login.py _RightSidebar
-   - How: Two overlaid QLabels with opposing opacity animations
-   - Effort: ~30 lines
-   - Impact: HIGH — slides change with hard cut
 
 ### Tier 2 — Medium Impact, Medium Effort
 
@@ -402,7 +381,6 @@ from PySide6.QtWidgets import (
 | File | Globals Used |
 |------|-------------|
 | widgets.py | ACCENT, ACCENT_2, BG_BASE, BG_SURFACE, BG_ELEVATED, TEXT_BRIGHT, TEXT_SECONDARY |
-| login.py | ACCENT, ACCENT_2, BG_BASE, BG_SURFACE, WARNING |
 | mod_warnings.py | DANGER, WARNING, BG_SURFACE, BORDER_SUBTLE, BG_ELEVATED, TEXT_PRIMARY, BG_BASE, TEXT_SECONDARY |
 | mod_details.py | BG_SURFACE, BORDER_SUBTLE, BG_ELEVATED, TEXT_PRIMARY, TEXT_BRIGHT, ACCENT, TEXT_SECONDARY, TEXT_MUTED |
 | window/main.py | TEXT_MUTED, SUCCESS, INFO, DANGER, WARNING, TEXT_SECONDARY |
@@ -419,4 +397,4 @@ from PySide6.QtWidgets import (
 5. **Worker threads** — Network calls run in QThread via Worker class. UI updates must be dispatched to main thread via `_invoke_main()`.
 6. **Sidebar is fixed 200px** — Do not make responsive.
 7. **Hero is fixed 180px** — Do not make responsive.
-8. **9 nav buttons** — Home, News, Assets, Tools, Profile, Mods, Mod Browser, Settings, About. Mod Browser is appended at index 8 so existing hardcoded page indices stay valid.
+8. **8 nav buttons** — Home, News, Assets, Tools, Mods, Mod Browser, Settings, About.

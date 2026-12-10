@@ -17,13 +17,12 @@ src/launcher/main.py            entry point + interface selection
     |
     +---------------- shared backend (no GUI imports ever) ----------------+
     |  config.py         settings, per-user paths, URLs, branding          |
-    |  game_core.py      install / update / launch / stop the game         |
+    |  game_core.py      install / update / launch / stop, CrewFixer        |
     |  network.py        HTTP helpers, downloads, Discord RPC              |
     |  platform_utils.py OS paths, Wine prefix, Lutris/Steam lookups       |
     |  graphics.py       GPU selection, Wine binary resolution (Linux)     |
     |  file_manager.py   zip extraction, verify, shortcuts                 |
     |  mod_inspector.py  BepInEx DLL scanning (dupes/deps/metadata)        |
-    |  itch_oauth.py     itch.io OAuth + EOS token flow                    |
     |  single_instance.py / app_restart.py / qt_platform.py                |
     +----------------------------------------------------------------------+
 ```
@@ -38,7 +37,7 @@ src/launcher/main.py            entry point + interface selection
    and pushes backend events with `window.__clEvent`. Missing assets or an
    unavailable webview makes `main.py` fall through to Qt.
 3. `main_qt.py` prepares the Qt platform (`qt_platform.py` picks X11/Wayland
-   before PySide6 is imported), shows the splash and login gate, then runs
+   before PySide6 is imported), shows the splash, then runs
    `gui_qt.window.LauncherApp`.
 4. `main_lite.py` runs `gui_tk.app.LauncherLiteApp`.
 5. Custom GUIs are loaded by `ui_registry.run_custom_gui()` and receive an
@@ -52,7 +51,7 @@ If Qt cannot start on Linux, `main.py` transparently falls back to Lite.
 | Module | Responsibility |
 |--------|----------------|
 | `config.py` | `Config` class (settings JSON, game path, version, profiles), all service URLs, `APP_NAME` / `LAUNCHER_VERSION` branding |
-| `game_core.py` | `GameCore`: download/update/install/launch/stop, BepInEx + `isam-client` setup. Reports through callbacks only (`on_status`, `on_progress`, `on_started`, `on_stopped`) |
+| `game_core.py` | `GameCore`: download game releases from `isam-ahmed0/au_mods`, update/install/launch/stop, BepInEx + `isam-client` setup, CrewFixer extraction. Reports through callbacks only (`on_status`, `on_progress`, `on_started`, `on_stopped`) |
 | `network.py` | `NetworkManager` (sessions, retries, progress, text/JSON fetch), `DiscordRPC` |
 | `platform_utils.py` | Cross-platform data dirs, Wine prefix discovery, Lutris/Steam/desktop integration helpers |
 | `graphics.py` | `lspci` GPU detection, `DRI_PRIME`/`__NV_PRIME_RENDER_OFFLOAD` env, Wine binary lookup |
@@ -60,8 +59,6 @@ If Qt cannot start on Linux, `main.py` transparently falls back to Lite.
 | `assets_manager.py` | Toolkit-free AU-Assets-Swapper pack manager used by the Web interface (packs, files, metadata, active config, zip import/export) |
 | `mod_inspector.py` | Reads BepInEx plugin metadata; finds duplicates, missing deps, incompatibilities |
 | `mod_catalog.py` | Remote mod catalog: fetch a JSON manifest fresh on every load (no cache), install/reinstall/remove mods into profiles from fresh downloads, per-profile `mods.json` metadata (see [MOD_CATALOG.md](MOD_CATALOG.md)) |
-| `itch_oauth.py` | Full itch.io OAuth flow + EOS auth handoff (tools-free) |
-| `itch_auth.py` | Qt adapter kept for compatibility (`gui_qt.login`, `window/itch_profile`) |
 | `single_instance.py` | Cross-platform advisory lock in the app data dir |
 | `news.py` | Remote announcement (`MESSAGE_URL`): fetch, change detection via seen-hash/`<!-- id -->` marker, offline cache, Markdown→plain text for Tk |
 | `seasonal_events.py` | Generic `release/events.txt` parser (`name: YYYY-MM-DD`), date/CLI resolution, cached offline fallback and effective event theme |
@@ -108,7 +105,7 @@ The web screens mirror the Qt feature set: Home (install/update/launch/stop,
 progress, version picker, folder inspection, home card), Mods (profiles,
 enable/disable, reorder, import, issue scan), Browse Mods (catalog search,
 categories, install/reinstall/remove), Regions (add/apply/ping/reset), News
-(live feed with offline cache), Account (itch.io OAuth), Settings (web/Qt
+(live feed with offline cache), Settings (web/Qt
 themes, interface choice, Wine/GPU, behavior toggles), Updates (game/launcher
 checks with skip), Assets (AU-Assets-Swapper packs with add files/folder,
 activate, info, rename, duplicate, import/export) and About (versions, links,
@@ -121,14 +118,13 @@ it never imports Qt widgets.
 - `window/main.py` — `LauncherApp`, the main window. Pages are built in
   `_build_*` methods; behavior comes from mixins:
   `window/game_actions.py`, `window/mod_manager.py`, `window/mod_browser.py`,
-  `window/region_editor.py`, `window/itch_profile.py`, `window/updater.py`
+  `window/region_editor.py`, `window/updater.py`
   (news feed, change-only news notice, and game/launcher update checks with a
   "skip this version" option).
 - `window/news.py` — `NewsBrowser`, the News page Markdown viewer (fetches
   remote images through the network session).
 - `theme.py` + `themes/*.py` — palettes and the generated QSS.
 - `splash.py` / `video_splash.py` — static and video splash screens.
-- `login.py` — itch.io login window.
 - `dialogs.py` — Settings page, About page, help dialogs.
 - `assets_manager/` — asset-pack page (`tab.py`), pack files/manager
   (`manager.py`), pack metadata (`pack_info.py`), models and the app mixin.
@@ -142,14 +138,13 @@ it never imports Qt widgets.
 
 - `app.py` — `LauncherLiteApp` (single window: install/play/uninstall,
   settings, Discord RPC).
-- `login.py`, `setup_wizard.py`, `settings.py`, `theme.py`, `util.py`.
+- `setup_wizard.py`, `settings.py`, `theme.py`, `util.py`.
 - `news.py` — `NewsDialog`: shows the remote announcement with clickable links.
 
 ## Other executables
 
 | Folder | Executable | Purpose |
 |--------|-----------|---------|
-| `src/fixer/` | `Itch_Login_Fixer.py` | Standalone tool that logs into itch.io and writes the token the launcher reads |
 | `src/bootstrapper/` | `bootstrapper.py` | Legacy console downloader kept for old installs |
 
 ## Per-user data

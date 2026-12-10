@@ -19,7 +19,7 @@ from PySide6.QtWidgets import QGraphicsOpacityEffect
 
 from gui_qt.worker import _UISignaler, Worker
 from ..widgets import (
-    HeroBanner, CoverLabel, _ICON_PATH, SIDEBAR_W,
+    CoverLabel, _ICON_PATH, SIDEBAR_W,
     enable_hover_glow, start_playing_pulse, stop_playing_pulse,
 )
 from gui_qt import icons
@@ -41,7 +41,6 @@ from .game_actions import GameActionsMixin
 from .region_editor import RegionEditorMixin
 from .mod_manager import ModManagerMixin
 from .mod_browser import ModBrowserMixin
-from .itch_profile import ItchProfileMixin
 from .updater import UpdaterMixin
 from .news import NewsBrowser
 from ..assets_manager import AssetsManagerMixin
@@ -50,7 +49,7 @@ import news as news_feed
 
 
 class LauncherApp(GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrowserMixin,
-                  ItchProfileMixin, UpdaterMixin, AssetsManagerMixin):
+                  UpdaterMixin, AssetsManagerMixin):
     def __init__(self, existing_app=None):
         self.config = Config()
         try:
@@ -217,14 +216,13 @@ class LauncherApp(GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrows
         self.nav_icon_names = {}
         for label, idx, icon_name in [
             ("Home", 0, "game-controller"),
-            ("News", 7, "megaphone"),
-            ("Assets", 6, "package"),
+            ("News", 6, "megaphone"),
+            ("Assets", 5, "package"),
             ("Tools", 1, "wrench"),
-            ("Profile", 2, "user-circle"),
-            ("Mods", 3, "puzzle-piece"),
-            ("Mod Browser", 8, "download-simple"),
-            ("Settings", 4, "gear"),
-            ("About", 5, "info"),
+            ("Mods", 2, "puzzle-piece"),
+            ("Mod Browser", 7, "download-simple"),
+            ("Settings", 3, "gear"),
+            ("About", 4, "info"),
         ]:
             btn = QPushButton()
             btn.setCheckable(True)
@@ -251,7 +249,6 @@ class LauncherApp(GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrows
         self.pages = QStackedWidget()
         self.page_game = self._build_game_page()
         self.page_tools = self._build_tools_page()
-        self.page_profile = self._build_profile_page()
         self.page_mods = self._build_mods_page()
         self.page_settings = SettingsPage(self.config, self.discord, self.profile_mgr)
         self.page_about = AboutPage()
@@ -264,13 +261,12 @@ class LauncherApp(GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrows
             lambda: self._load_mod_catalog(force=True))
         self.pages.addWidget(self.page_game)
         self.pages.addWidget(self.page_tools)
-        self.pages.addWidget(self.page_profile)
         self.pages.addWidget(self.page_mods)
         self.pages.addWidget(self.page_settings)
         self.pages.addWidget(self.page_about)
         self.pages.addWidget(self.page_assets)
         self.pages.addWidget(self.page_news)
-        self.pages.addWidget(self.mod_browser)  # index 8 — appended to avoid renumbering
+        self.pages.addWidget(self.mod_browser)  # index 7
 
         right_layout.addWidget(self.pages, 1)
 
@@ -332,7 +328,7 @@ class LauncherApp(GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrows
         self.nav_buttons["Home"].setChecked(True)
 
     def _build_header(self):
-        """Global top bar: brand on the left, itch user + launcher version right."""
+        """Global top bar: brand on the left, launcher version on the right."""
         header = QWidget()
         header.setObjectName("topHeader")
         header.setFixedHeight(56)
@@ -344,20 +340,6 @@ class LauncherApp(GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrows
         brand.setObjectName("headerBrand")
         layout.addWidget(brand)
         layout.addStretch()
-
-        user_box = QVBoxLayout()
-        user_box.setSpacing(0)
-        self.profile_game_text = QLabel("Loading...")
-        self.profile_game_text.setObjectName("headerUser")
-        self.profile_game_text.setAlignment(
-            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        self.profile_game_detail = QLabel("")
-        self.profile_game_detail.setObjectName("headerUserDetail")
-        self.profile_game_detail.setAlignment(
-            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        user_box.addWidget(self.profile_game_text)
-        user_box.addWidget(self.profile_game_detail)
-        layout.addLayout(user_box)
 
         self.launcher_version_label = QLabel(f"v{LAUNCHER_VERSION}")
         self.launcher_version_label.setObjectName("launcherVersion")
@@ -485,7 +467,7 @@ class LauncherApp(GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrows
         manage_btn = QPushButton("Manage Mods")
         manage_btn.setObjectName("homeToolBtn")
         manage_btn.setMinimumHeight(48)
-        manage_btn.clicked.connect(lambda: self._switch_page(3, "Mods"))
+        manage_btn.clicked.connect(lambda: self._switch_page(2, "Mods"))
         layout.addWidget(manage_btn)
 
         self._refresh_home_mods_card()
@@ -681,6 +663,7 @@ class LauncherApp(GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrows
         row2.setSpacing(10)
         for label, cb, obj_name in [
             ("Create Shortcut", self._cb_create_shortcut, "toolBtn"),
+            ("Apply CrewFixer", self._cb_crewfixer, "toolBtn"),
             ("Reinstall Game", self._cb_reinstall, "toolBtn"),
             ("Uninstall", self._cb_uninstall, "dangerBtn"),
         ]:
@@ -977,80 +960,6 @@ class LauncherApp(GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrows
 
         return page
 
-    def _build_profile_page(self):
-        page = QWidget()
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-
-        content = QWidget()
-        layout = QVBoxLayout(content)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-
-        self._hero_profile = HeroBanner(
-            "ITCH.IO PROFILE",
-            "Your itch.io account and Among Us identity",
-        )
-        layout.addWidget(self._hero_profile)
-
-        card = QFrame()
-        card.setObjectName("profileCard")
-        card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(32, 24, 32, 24)
-        card_layout.setSpacing(12)
-
-        self.profile_page_name = QLabel("Loading...")
-        self.profile_page_name.setObjectName("profileName")
-        card_layout.addWidget(self.profile_page_name)
-
-        self.profile_page_status = QLabel("Checking login...")
-        self.profile_page_status.setObjectName("profileStatus")
-        card_layout.addWidget(self.profile_page_status)
-
-        card_layout.addSpacing(4)
-        sep = QFrame()
-        sep.setFrameShape(QFrame.Shape.HLine)
-        card_layout.addWidget(sep)
-        card_layout.addSpacing(4)
-
-        self.profile_page_au = QLabel("")
-        self.profile_page_au.setObjectName("profileDetail")
-        card_layout.addWidget(self.profile_page_au)
-
-        self.profile_page_platforms = QLabel("")
-        self.profile_page_platforms.setObjectName("profileDetail")
-        card_layout.addWidget(self.profile_page_platforms)
-
-        card_layout.addStretch()
-
-        card_wrapper = QWidget()
-        card_wrapper_layout = QVBoxLayout(card_wrapper)
-        card_wrapper_layout.setContentsMargins(32, 20, 32, 0)
-        card_wrapper_layout.addWidget(card)
-        layout.addWidget(card_wrapper)
-
-        btn_row = QWidget()
-        btn_row_layout = QHBoxLayout(btn_row)
-        btn_row_layout.setContentsMargins(32, 12, 32, 0)
-        self._itch_login_btn = QPushButton("Login with itch.io")
-        self._itch_login_btn.setObjectName("successBtn")
-        self._itch_login_btn.setFixedHeight(38)
-        self._itch_login_btn.setMinimumWidth(200)
-        self._itch_login_btn.clicked.connect(self.open_itch_fixer)
-        btn_row_layout.addWidget(self._itch_login_btn)
-        btn_row_layout.addStretch()
-        layout.addWidget(btn_row)
-
-        layout.addStretch()
-
-        scroll.setWidget(content)
-        outer = QVBoxLayout(page)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.addWidget(scroll)
-
-        return page
-
     # ------------------------------------------------------------------ helpers
     def _muted_label(self, text):
         lbl = QLabel(text)
@@ -1187,7 +1096,6 @@ class LauncherApp(GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrows
     # ------------------------------------------------------------------ run
     def run(self):
         self.window.show()
-        self._load_itch_profile()
         self._maybe_show_setup_wizard()
 
     def _maybe_show_setup_wizard(self):

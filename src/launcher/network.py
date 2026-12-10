@@ -1,5 +1,7 @@
 import warnings
+import html
 import os
+import re
 import time
 import logging
 import threading
@@ -7,11 +9,14 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Optional
 from dataclasses import dataclass
+from urllib.parse import unquote
 
 import requests
 
 from config import (
-    GITHUB_REPO, REQUEST_TIMEOUT, CHUNK_SIZE,
+    GAME_RELEASES_API, GAME_LATEST_RELEASE_API, GAME_LATEST_PAGE,
+    GAME_RELEASES_FEED, GAME_REPO, GAME_ASSET_NAME,
+    REQUEST_TIMEOUT, CHUNK_SIZE,
     DISCORD_CLIENT_ID, DISCORD_DOWNLOAD_URL, DISCORD_WEBSITE_URL,
     APP_NAME, LAUNCHER_VERSION
 )
@@ -183,17 +188,18 @@ class NetworkManager:
     def get_releases(self):
         """Fetch available game versions from GitHub API.
         Returns (List[GameVersion], Optional[str]) — versions and error message."""
-        url = f"https://api.github.com/repos/{GITHUB_REPO}/releases"
+        url = GAME_RELEASES_API
         try:
             r = requests.get(url, timeout=30,
                              headers={"User-Agent": f"IsamAULauncher/{LAUNCHER_VERSION}"})
             if r.status_code == 403:
-                return [], "GitHub API rate limit exceeded. Try again later."
+                return self._releases_from_atom(
+                    "GitHub API rate limit exceeded. Try again later.")
             r.raise_for_status()
             versions = []
             for rel in r.json():
                 for asset in rel.get("assets", []):
-                    if asset["name"] == "app.zip":
+                    if asset["name"] == GAME_ASSET_NAME:
                         versions.append(GameVersion(
                             version=rel.get("tag_name"),
                             url=asset["browser_download_url"],
@@ -203,7 +209,88 @@ class NetworkManager:
             return versions, None
         except requests.RequestException as e:
             logging.error(f"Failed to fetch releases: {e}")
-            return [], f"Network error: {e}"
+            return self._releases_from_atom(f"Network error: {e}")
+
+    def _releases_from_atom(self, api_error):
+        """Fallback version list from the releases Atom feed.
+
+        The API allows only a few anonymous requests per hour, but the feed
+        does not. It lists the same tags, so the picker keeps working; only
+        the release notes are reduced to plain text.
+        """
+        try:
+            r = requests.get(
+                GAME_RELEASES_FEED, timeout=REQUEST_TIMEOUT,
+                headers={"User-Agent": f"IsamAULauncher/{LAUNCHER_VERSION}"})
+            r.raise_for_status()
+            versions = []
+            for entry in re.findall(r"<entry>(.*?)</entry>", r.text, re.S):
+                tag = re.search(r"/releases/tag/([^\"<]+)", entry)
+                if not tag:
+                    continue
+                version = unquote(tag.group(1))
+                body = re.search(r"<content[^>]*>(.*?)</content>", entry, re.S)
+                text = unquote(body.group(1)) if body else ""
+                text = re.sub(r"<[^>]+>", "", html.unescape(text)).strip()
+                versions.append(GameVersion(
+                    version=version,
+                    url=(f"https://github.com/{GAME_REPO}/releases/download/"
+                         f"{version}/{GAME_ASSET_NAME}"),
+                    body=text,
+                ))
+            if versions:
+                logging.info(f"Fetched {len(versions)} releases from the Atom feed")
+                return versions, None
+        except (requests.RequestException, ValueError) as e:
+            logging.error(f"Release feed fallback failed: {e}")
+        return [], api_error
+
+    def get_latest_version(self):
+        """Return the newest game version tag from the game repository.
+
+        The version comes from the latest GitHub release (for example
+        ``19.1s``), so publishing a release in the game repository is enough
+        to ship a new game build. Returns ``None`` when both the release
+        redirect and the API are unreachable.
+        """
+        tag = self._latest_tag_from_redirect()
+        if tag:
+            return tag
+        try:
+            r = self.session.get(
+                GAME_LATEST_RELEASE_API, timeout=REQUEST_TIMEOUT,
+                headers={
+                    "User-Agent": f"IsamAULauncher/{LAUNCHER_VERSION}",
+                    "Accept": "application/vnd.github+json",
+                })
+            if r.status_code == 404:
+                versions, _ = self.get_releases()
+                return versions[0].version if versions else None
+            r.raise_for_status()
+            tag = (r.json().get("tag_name") or "").strip()
+            return tag or None
+        except (requests.RequestException, ValueError) as e:
+            logging.error(f"Failed to fetch latest game version: {e}")
+            return None
+
+    def _latest_tag_from_redirect(self):
+        """Read the tag from ``/releases/latest`` without using the API.
+
+        GitHub answers that URL with a redirect to ``/releases/tag/<tag>``,
+        which has no rate limit. Returns ``None`` if anything goes wrong so
+        the caller can fall back to the API.
+        """
+        try:
+            r = self.session.get(
+                GAME_LATEST_PAGE, timeout=REQUEST_TIMEOUT, allow_redirects=False,
+                headers={"User-Agent": f"IsamAULauncher/{LAUNCHER_VERSION}"})
+            location = r.headers.get("Location", "")
+            match = re.search(r"/releases/tag/([^/?#]+)", location)
+            if match:
+                return unquote(match.group(1))
+        except requests.RequestException as e:
+            logging.debug(f"Latest-release redirect failed: {e}")
+        return None
 
 
 class DiscordRPC:

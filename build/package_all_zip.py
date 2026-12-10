@@ -3,7 +3,6 @@
 
 Archive layout (at the zip root), matching what the installers extract:
     CrewLauncher/       PyInstaller onedir output (CrewLauncher.exe + _internal/)
-    Itch_Login_Fixer/   PyInstaller onedir output
     7z.exe              release/7z.exe
     bepmods.zip         release/bepmods.zip
 
@@ -19,7 +18,6 @@ OUT = DIST / "CrewLauncher-All.zip"
 
 DIRS = [
     (DIST / "CrewLauncher", "CrewLauncher"),
-    (DIST / "Itch_Login_Fixer", "Itch_Login_Fixer"),
 ]
 FILES = [
     (ROOT / "release" / "7z.exe", "7z.exe"),

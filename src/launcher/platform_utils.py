@@ -1,8 +1,8 @@
 """Cross-platform helpers for Windows / Linux / macOS.
 
 Nothing here executes a runner or rebuilds a prefix. These helpers locate the
-game/login prefix so the launcher can read/write the same ``AppData/LocalLow``
-files the Windows game uses, and build environments for Wine/Proton launches.
+game prefix so the launcher can read/write the same ``AppData/LocalLow`` files
+the Windows game uses, and build environments for Wine/Proton launches.
 """
 import json
 import logging
@@ -85,7 +85,7 @@ def find_wine(override=None):
     """Return the selected Wine/Proton runner path, or None.
 
     The name is kept for callers that only need "some runner" (notably the
-    itch.io login gate). Proton scripts are valid here because they are
+    Linux setup checks). Proton scripts are valid here because they are
     executable runners too. Never installs anything.
     """
     if override:
@@ -155,7 +155,7 @@ def steam_client_dir(runner=None) -> Path:
 
 
 def wine_prefix() -> Path:
-    """Prefix shared by the game, login token and fixer (Linux).
+    """Prefix shared by the game and its save data (Linux).
 
     ``$WINEPREFIX`` still wins. Otherwise the launcher uses
     ``~/.amongus/pfx``: Proton's ``pfx`` child inside the ``~/.amongus`` compat
@@ -198,20 +198,6 @@ def _wine_user_dir(prefix: Path) -> Path:
 def wine_local_low() -> Path:
     """The Windows LocalLow equivalent inside the configured prefix."""
     return _wine_user_dir(wine_prefix()) / "AppData" / "LocalLow"
-
-
-def itch_token_dir(prefix=None) -> Path:
-    """Directory Among Us reads its itch.io token from, per platform.
-
-    On Linux this is inside the given (or default) prefix so it always
-    matches the prefix the game is launched with.
-    """
-    if IS_WINDOWS:
-        return Path(os.environ.get("USERPROFILE", "")) / "AppData" / "LocalLow" / "Innersloth" / "Among Us"
-    if IS_LINUX:
-        p = Path(prefix) if prefix else wine_prefix()
-        return _wine_user_dir(p) / "AppData" / "LocalLow" / "Innersloth" / "Among Us"
-    return Path.home() / "Library" / "Application Support" / "Innersloth" / "Among Us"
 
 
 def default_game_dir() -> Path:

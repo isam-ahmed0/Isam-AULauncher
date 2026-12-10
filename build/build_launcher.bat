@@ -26,7 +26,6 @@ pyinstaller --noconfirm --onedir --windowed --noupx ^
   --add-data "src\launcher\resources\icon.ico;resources" ^
   --add-data "src\launcher\resources\splash.png;resources" ^
   --add-data "src\launcher\resources\phosphor-icons;resources\phosphor-icons" ^
-  --add-data "src\launcher\resources\login;resources\login" ^
   --add-data "src\launcher\resources\web;resources\web" ^
   --add-data "DOC;DOC" ^
   --add-data "release\bepmods.zip;." ^

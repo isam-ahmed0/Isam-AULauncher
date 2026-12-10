@@ -37,7 +37,6 @@ BRAND_SHORT = "CREW AU"
 MAKER = "Isam"
 LAUNCHER_VERSION = "1.0"
 
-VERSION_URL = "https://raw.githubusercontent.com/jogamerforgames2021/BootstrapperTEST/main/Version.txt"
 MESSAGE_URL = "https://raw.githubusercontent.com/isam-ahmed0/Isam-AULauncher/crew/release/message.txt"
 EVENTS_URL = "https://raw.githubusercontent.com/isam-ahmed0/Isam-AULauncher/crew/release/events.txt"
 EVENT_FETCH_TIMEOUT = 2.0
@@ -49,7 +48,19 @@ WINE_DOC_URL = f"{DOCS_BASE_URL}/WINE.md"
 DOCS_RAW_BASE = "https://raw.githubusercontent.com/isam-ahmed0/Isam-AULauncher/crew/DOC"
 LINUX_DOC_RAW_URL = f"{DOCS_RAW_BASE}/LINUX.md"
 WINE_DOC_RAW_URL = f"{DOCS_RAW_BASE}/WINE.md"
-GITHUB_REPO = "jogamerforgames2021/AmongUsLauncherNew"
+
+# Game builds and their version tags live in this repository. Each release has
+# a single ``game.zip`` asset; the tag name is the game version.
+GAME_REPO = "isam-ahmed0/au_mods"
+GITHUB_REPO = GAME_REPO  # backwards-compatible alias
+GAME_ASSET_NAME = "game.zip"
+GAME_RELEASES_API = f"https://api.github.com/repos/{GAME_REPO}/releases"
+GAME_LATEST_RELEASE_API = f"{GAME_RELEASES_API}/latest"
+GAME_LATEST_PAGE = f"https://github.com/{GAME_REPO}/releases/latest"
+GAME_RELEASES_FEED = f"https://github.com/{GAME_REPO}/releases.atom"
+
+# CrewFixer is a small patch archive extracted straight into the game folder.
+CREWFIXER_URL = "https://github.com/isam-ahmed0/crewfixer/raw/refs/heads/main/CrewFixAll.zip"
 ISAM_CLIENT_URL = "https://raw.githubusercontent.com/isam-ahmed0/Isam-AULauncher/crew/isam-client.zip"
 DISCORD_CLIENT_ID = "1543527340963930193"
 DISCORD_INVITE = ""
@@ -198,7 +209,7 @@ class Config:
 
     # ------------------------------------------------------------------ linux
     def get_wine_prefix(self) -> Path:
-        """Game/login prefix (config override, else ~/.amongus/pfx on Linux)."""
+        """Game prefix (config override, else ~/.amongus/pfx on Linux)."""
         from platform_utils import wine_prefix
         val = (self.settings.get("wine_prefix") or "").strip()
         return Path(val) if val else wine_prefix()

@@ -1,24 +1,21 @@
 # CrewLauncher on Linux
 
-The launcher runs natively on Linux, with the Itch Login Fixer's flow built
-in (same OAuth client, same callback, same token file). Linux support is
-**non-destructive**: the launcher only reads and writes the itch.io token that
-the game already uses.
+The launcher runs natively on Linux. Linux support is **non-destructive**:
+the launcher only installs game files and runs them through your own Wine or
+Proton setup. Sign-in is handled by the game itself, not by the launcher.
 
 > The launcher **never** rebuilds, deletes or reconfigures your Wine prefix. If
 > you already tuned Wine for other games, nothing here will change that.
 
 ## Requirements
 
-- **Wine or Proton is required** on Linux. It is needed to run Among Us, and
-  **itch.io** sign-in is gated on it: if no runner is detected, sign-in is
-  blocked with a "Wine / Proton Not Found" popup.
+- **Wine or Proton is required** on Linux. It is needed to run Among Us.
 - **No Lutris required.** The launcher launches the selected runner directly
   and injects the right GPU environment variables (PRIME / render-offload) so
   the game runs on the graphics card you choose.
 
-The launcher shows a popup with [WINE.md](WINE.md) links if its detection of
-Wine fails. It will **not** install Wine for you.
+The launcher shows a popup with [WINE.md](WINE.md) links if Wine is needed.
+It will **not** install Wine for you.
 
 ## First-run setup (GPU + Wine)
 
@@ -52,20 +49,16 @@ Click **Re-run setup wizard** any time to change them.
 2. Click **INSTALL** to download and extract Among Us into a folder (default
    `~/Games/Isam-AULauncher/Among-Us`). Installation itself is pure file I/O and
    needs no special setup.
-3. When you click **Sign in with itch.io**, the launcher opens the itch.io login
-   page in your browser and, once you authorize, stores the token into the Wine
-   prefix — the same file the Itch Login Fixer wrote.
-4. The launcher reads that token from
-   `<prefix>/drive_c/users/<user>/AppData/LocalLow/Innersloth/Among Us/itch`.
-5. When you click **LAUNCH**, the launcher runs `wine "Among Us.exe"` or
-   `proton run "Among Us.exe"` with the selected GPU env vars. Among Us reads
-   the same token file, so you are signed in.
+3. Optional: click **CrewFixer** to download `CrewFixAll.zip` and extract it
+   into the game folder. It is also applied automatically after each install or
+   update.
+4. When you click **LAUNCH**, the launcher runs `wine "Among Us.exe"` or
+   `proton run "Among Us.exe"` with the selected GPU env vars. Sign in to
+   Among Us inside the game.
 
 The prefix is `$WINEPREFIX` if set, otherwise `~/.amongus/pfx`. `~/.amongus` is
 the Proton compat-data root; Proton's real prefix is its `pfx` child. You can
-override the prefix in `config.json` (shown read-only in Settings). An existing
-token in the old `~/.wine` prefix is not copied — sign in once in the new
-prefix.
+override the prefix in `config.json` (shown read-only in Settings).
 
 Mod and asset profiles are switched with **symlinks** on Linux (Windows uses
 directory junctions), so switching does not duplicate files. Removing a profile
@@ -81,7 +74,7 @@ link never deletes the profile's contents.
 
 - **Runner** dropdown — auto-detected Wine binaries and Proton scripts;
   auto-detect prefers Proton.
-- **Game / login prefix** — read-only display of the active prefix.
+- **Game prefix** — read-only display of the active prefix.
 
 ## Desktop shortcut
 
@@ -134,9 +127,5 @@ command, a `Game` menu entry and an icon. Wine is an optional dependency
 
 - **"Wine / Proton Not Found"** — install Wine or select a `proton` script in
   Settings → Wine / Proton, then try again.
-- **Login times out** — the login callback waits up to 5 minutes for your
-  browser to return the token. Authorize the itch.io page and keep it open.
-- **Token is not detected** — confirm your game runs in the same prefix the
-  launcher used (`$WINEPREFIX` or `~/.amongus/pfx` for Proton).
 - **Wrong GPU** — open Settings → Graphics, pick the correct GPU, re-launch.
 - **Logs** — `~/.local/share/IsamAULauncher/logs/launcher.log`.

@@ -56,29 +56,3 @@ fi
 
 echo "[nuitka-arch] Built: dist/linux-nuitka/CrewLauncher/"
 ls -lh dist/linux-nuitka/CrewLauncher/ | head -5
-
-# Build Itch Login Fixer with Nuitka
-echo "[nuitka-arch] Building Itch_Login_Fixer with Nuitka"
-python -m nuitka --standalone \
-  --output-filename=Itch_Login_Fixer \
-  --enable-plugin=tk-inter \
-  --include-module=customtkinter \
-  --include-package=customtkinter \
-  --include-data-dir=src/fixer/assets=assets \
-  --linux-icon=src/fixer/assets/icon.ico \
-  --output-dir=dist/linux-nuitka \
-  --remove-output \
-  --assume-yes-for-downloads \
-  --jobs=4 \
-  src/fixer/Itch_Login_Fixer.py
-
-rm -rf dist/linux-nuitka/Itch_Login_Fixer
-if [ -d "dist/linux-nuitka/Itch_Login_Fixer.dist" ]; then
-    mv dist/linux-nuitka/Itch_Login_Fixer.dist dist/linux-nuitka/Itch_Login_Fixer
-else
-    DISTDIR=$(find dist/linux-nuitka -maxdepth 1 -name "*Fixer*.dist" -type d | head -1)
-    [ -n "$DISTDIR" ] && mv "$DISTDIR" dist/linux-nuitka/Itch_Login_Fixer
-fi
-[ -d "dist/linux-nuitka/Itch_Login_Fixer/assets" ] || cp -r src/fixer/assets dist/linux-nuitka/Itch_Login_Fixer/ 2>/dev/null || true
-
-echo "[nuitka-arch] Built: dist/linux-nuitka/Itch_Login_Fixer/"

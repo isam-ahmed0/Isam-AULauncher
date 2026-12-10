@@ -51,14 +51,7 @@ def main(argv=None, lock_held=False):
 
             if args.no_splash:
                 launcher._load_initial_data()
-                launcher._load_itch_profile()
-                token = launcher._read_itch_token()
-                if token:
-                    launcher.window.show()
-                else:
-                    from gui_qt.login import LoginWindow
-                    launcher._login_window = LoginWindow(prefix=launcher.config.get_wine_prefix())
-                    launcher._login_window.show()
+                launcher.window.show()
                 qapp.exec()
                 launcher.shutdown()
                 break
@@ -71,20 +64,13 @@ def main(argv=None, lock_held=False):
                     splash = SplashScreen()
 
                     def on_splash_done():
-                        token = launcher._read_itch_token()
-                        if token:
-                            launcher.window.show()
-                        else:
-                            from gui_qt.login import LoginWindow
-                            launcher._login_window = LoginWindow(prefix=launcher.config.get_wine_prefix())
-                            launcher._login_window.show()
+                        launcher.window.show()
 
                     splash.finished.connect(on_splash_done)
 
                     def boot():
-                        splash.update_status("Loading profile...")
+                        splash.update_status("Loading settings...")
                         qapp.processEvents()
-                        launcher._load_itch_profile_sync()
                         splash.update_status("Checking updates...")
                         qapp.processEvents()
                         launcher._load_initial_data_sync()
@@ -107,38 +93,17 @@ def main(argv=None, lock_held=False):
             splash = SplashScreen()
 
             def on_splash_done():
-                token = launcher._read_itch_token()
-                if token:
-                    launcher.window.show()
-                else:
-                    from gui_qt.login import LoginWindow
-                    launcher._login_window = LoginWindow(prefix=launcher.config.get_wine_prefix())
-                    launcher._login_window.show()
+                launcher.window.show()
 
             splash.finished.connect(on_splash_done)
 
-            _done = {"profile": False, "version": False}
-
             def check_done():
-                if _done["profile"] and _done["version"]:
-                    splash.update_status("Ready")
-                    qapp.processEvents()
-                    splash.finish()
-
-            def profile_done():
-                _done["profile"] = True
-                check_done()
+                splash.update_status("Ready")
+                qapp.processEvents()
+                splash.finish()
 
             def version_done():
-                _done["version"] = True
                 check_done()
-
-            def profile_worker():
-                try:
-                    launcher._load_itch_profile_sync()
-                except Exception:
-                    pass
-                launcher._invoke_main(profile_done)
 
             def version_worker():
                 try:
@@ -150,9 +115,6 @@ def main(argv=None, lock_held=False):
             splash.show()
 
             def boot():
-                splash.update_status("Loading profile...")
-                qapp.processEvents()
-                launcher._run(profile_worker)
                 splash.update_status("Checking updates...")
                 qapp.processEvents()
                 launcher._run(version_worker)

@@ -7,7 +7,7 @@ from packaging.version import Version, InvalidVersion
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QMessageBox
 
-from config import LAUNCHER_VERSION, LAUNCHER_UPDATE_URL, VERSION_URL, SOURCE_CODE_URL
+from config import LAUNCHER_VERSION, LAUNCHER_UPDATE_URL, SOURCE_CODE_URL
 from mod_catalog import version_newer
 import news as news_feed
 
@@ -18,7 +18,7 @@ class UpdaterMixin:
             v = self.config.get_version()
             if v:
                 self.current_version = v
-            latest = self.network.fetch_text(VERSION_URL)
+            latest = self.network.get_latest_version()
             if latest:
                 self.latest_version = latest
             self._load_news()
@@ -36,7 +36,7 @@ class UpdaterMixin:
             v = self.config.get_version()
             if v:
                 self.current_version = v
-            latest = self.network.fetch_text(VERSION_URL)
+            latest = self.network.get_latest_version()
             if latest:
                 self.latest_version = latest
             # Fetch available releases for version picker
@@ -78,7 +78,7 @@ class UpdaterMixin:
             QTimer.singleShot(600, lambda: self._maybe_show_news_notice(60))
 
     def _maybe_show_news_notice(self, attempts=60):
-        """Prompt once the main window is visible (splash/login may be up)."""
+        """Prompt once the main window is visible (the splash may still be up)."""
         if self._shutting_down or self._news_notice_pending is None:
             return
         if not self.window.isVisible():
@@ -106,7 +106,7 @@ class UpdaterMixin:
         box.exec()
         news_feed.mark_seen(self.config, item)
         if box.clickedButton() is open_btn:
-            self._switch_page(7, "News")
+            self._switch_page(6, "News")
 
     def _check_launcher_update(self):
         try:

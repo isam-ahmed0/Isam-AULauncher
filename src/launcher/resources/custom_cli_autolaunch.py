@@ -9,8 +9,6 @@ Start it from a terminal:
 
     CrewLauncher --ui custom:my_gui
 """
-from config import VERSION_URL     # the launcher's "newest version" file
-
 GUI_NAME = "My Custom GUI"
 
 
@@ -35,7 +33,7 @@ def main(context):
         print("the setup once (Settings > Interface), then try again.")
         return
 
-    latest = context.network.fetch_text(VERSION_URL)
+    latest = context.network.get_latest_version()
     if latest is None:
         print("Could not reach the update server - skipping update check.")
     elif latest.strip() == context.version():

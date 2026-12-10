@@ -1,12 +1,20 @@
 # CrewLauncher
 
-Linux and Windows launcher for free itch.io version
+Linux and Windows launcher for the free Among Us client.
 
 ![ss](https://ik.imagekit.io/Isam/Images/crew/image.png)
 
+## Features
+
+- Installs and updates the game from the `isam-ahmed0/au_mods` releases.
+- Runs **CrewFixer** after every install/update, or on demand from Home/Tools.
+- Manages mod and asset profiles, regions, BepInEx and Discord Rich Presence.
+
+Sign-in is handled by the game itself; the launcher does not manage accounts.
+
 ## Disclaimer
 
-This is not affiliated with Innersloth, Itch.io or Among Us.
+This is not affiliated with Innersloth or Among Us.
 
 This is a temporary fix.
 This is free and open-source.
@@ -17,15 +25,13 @@ This project is made by the help of AI.
 
 **1.** Isam Ahmed (Main developer, Concept, Designs)
 
-**2.** Shadow Slime (Game files, itch login fixer(app), main launcher)
+**2.** Shadow Slime (Game files, main launcher)
 
 ## Extras:
 
 Windows 7 build for 0.7.1(aka 0.7-1) in [Isam-AULauncher-Win7](https://github.com/Isam-Isam/Isam-AULauncher-Win7)
 
 Also There was another build for win7 for fulll compatibility but it was suspended by github on [CrewLauncher Old](https://github.com/icis-org/CrewLauncher)
-
-Linux port for Shadow Slime launcher and itch login fixer, [gitlab.com/isamahmed782/amongus-fixer](https://gitlab.com/isamahmed782/amongus-fixer)
 
 ## License
 

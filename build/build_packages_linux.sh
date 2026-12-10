@@ -17,8 +17,8 @@
 # stable; the packages' internal name/version metadata keeps upgrades working.
 # Set BUILD_RUN=1 to additionally build the CrewLauncher-<ver>.run installer.
 #
-# The Itch Login Fixer stays a separate standalone Windows tool (account
-# merging). The launcher's own itch.io login is native and needs no Wine.
+# The game and its patches are downloaded by the launcher itself, so the
+# packages stay small.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

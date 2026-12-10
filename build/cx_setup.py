@@ -1,6 +1,6 @@
 """
 Cx_Freeze build script for CrewLauncher.
-Builds both CrewLauncher and Itch_Login_Fixer into a shared lib/ folder.
+Builds CrewLauncher into a shared lib/ folder.
 
 Usage (from repo root):
     python build/cx_setup.py build --build-exe=dist/CrewLauncher_cx
@@ -16,7 +16,6 @@ build_exe_options = {
         "PySide6",
         "requests",
         "pypresence",
-        "customtkinter",
     ],
     "excludes": [
         "tkinter",
@@ -32,7 +31,6 @@ build_exe_options = {
         ("src/launcher/resources/icon.ico", "resources/icon.ico"),
         ("src/launcher/resources/splash.png", "resources/splash.png"),
         ("src/launcher/resources/phosphor-icons", "resources/phosphor-icons"),
-        ("src/launcher/resources/login", "resources/login"),
     ],
     "include_msvcr": True,
     "optimize": 1,
@@ -45,12 +43,6 @@ executables = [
         base="gui",
         target_name="CrewLauncher.exe",
         icon="src/launcher/resources/icon.ico",
-    ),
-    Executable(
-        "src/fixer/Itch_Login_Fixer.py",
-        base="gui",
-        target_name="Itch_Login_Fixer.exe",
-        icon="src/fixer/assets/icon.ico",
     ),
 ]
 
