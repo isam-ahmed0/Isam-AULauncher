@@ -21,22 +21,9 @@ Sign-in is handled by the game itself; the launcher does not manage accounts.
 This is not affiliated with Innersloth or Among Us.
 
 This is a temporary fix.
-This is free and open-source.
+This uses CrewFix.
 
 This project is made by the help of AI.
-
-## Credits
-
-**1.** Isam Ahmed (Main developer, Concept, Designs)
-
-**2.** Shadow Slime (Game files, main launcher)
-
-## Extras:
-
-Windows 7 build for 0.7.1(aka 0.7-1) in [Isam-AULauncher-Win7](https://github.com/Isam-Isam/Isam-AULauncher-Win7)
-
-Also There was another build for win7 for fulll compatibility but it was suspended by github on [CrewLauncher Old](https://github.com/icis-org/CrewLauncher)
-
 ## License
 
 [Community Use License (CUL)](https://github.com/isam-ahmed0/Isam-AULauncher?tab=License-1-ov-file)
