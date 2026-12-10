@@ -193,6 +193,14 @@ jobs:
       - store_artifacts:
           path: /tmp/packages
       - run:
+          name: Install jq
+          command: |
+            if ! command -v jq >/dev/null 2>&1; then
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq jq
+            fi
+            jq --version
+      - run:
           name: Publish Linux packages to GitHub release
           command: |
             set -euo pipefail
@@ -202,36 +210,65 @@ jobs:
               echo "No tag or version parameter; nothing to publish" >&2
               exit 1
             fi
-            API="https://api.github.com/repos/isam-ahmed0/Isam-AULauncher"
-            UPLOADS="https://uploads.github.com/repos/isam-ahmed0/Isam-AULauncher"
+            REPO="isam-ahmed0/Isam-AULauncher"
+            API="https://api.github.com/repos/$REPO"
+            UPLOADS="https://uploads.github.com/repos/$REPO"
             AUTH="Authorization: Bearer ${GITHUB_TOKEN}"
+            ACCEPT="Accept: application/vnd.github+json"
 
-            REL_ID="$(curl -fsS -H "$AUTH" "$API/releases/tags/$TAG" 2>/dev/null \
-              | grep -oP '"id":\s*[0-9]+' | head -1 | grep -oP '[0-9]+' || true)"
+            api() { curl -fsS -H "$AUTH" -H "$ACCEPT" "$@"; }
+
+            # Reuse the release for this tag, or create it once.
+            REL_ID="$(api "$API/releases/tags/$TAG" 2>/dev/null | jq -r '.id // empty' || true)"
             if [ -z "$REL_ID" ]; then
-              REL_ID="$(curl -fsS -X POST -H "$AUTH" -H "Content-Type: application/json" \
-                -d "{\"tag_name\":\"$TAG\",\"name\":\"CrewLauncher $TAG\",\"generate_release_notes\":true}" \
-                "$API/releases" | grep -oP '"id":\s*[0-9]+' | head -1 | grep -oP '[0-9]+')"
+              echo "Creating release $TAG"
+              REL_ID="$(api -X POST -H "Content-Type: application/json" \
+                -d "$(jq -nc --arg t "$TAG" \
+                  '{tag_name:$t,name:("CrewLauncher "+$t),generate_release_notes:true}')" \
+                "$API/releases" | jq -r '.id')"
             fi
             echo "Release id: $REL_ID"
 
-            EXISTING="$(curl -fsS -H "$AUTH" "$API/releases/$REL_ID/assets" 2>/dev/null || echo '[]')"
+            delete_asset() {  # $1 = asset name
+              api "$API/releases/$REL_ID/assets?per_page=100" \
+                | jq -r --arg n "$1" '.[] | select(.name == $n) | .id' \
+                | while read -r id; do
+                    [ -n "$id" ] || continue
+                    echo "Replacing existing asset $1 (id $id)"
+                    curl -fsS -X DELETE -H "$AUTH" -H "$ACCEPT" \
+                      "$API/releases/assets/$id" > /dev/null
+                  done
+            }
+
+            upload() {  # $1 = file, $2 = asset name; prints body + HTTP code
+              curl -sS -X POST -H "$AUTH" \
+                -H "Content-Type: application/octet-stream" \
+                --data-binary @"$1" \
+                "$UPLOADS/releases/$REL_ID/assets?name=$(jq -rn --arg n "$2" '$n|@uri')" \
+                -w '\n%{http_code}'
+            }
+
+            shopt -s nullglob
             for f in /tmp/packages/*; do
               [ -f "$f" ] || continue
               name="$(basename "$f")"
               # Delete any same-named asset so re-runs of the job are idempotent.
-              aid="$(printf '%s' "$EXISTING" | grep -oP '\{[^{}]*\}' \
-                | grep -F "\"name\": \"$name\"" | grep -oP '"id":\s*\K[0-9]+' | head -1 || true)"
-              if [ -n "$aid" ]; then
-                echo "Replacing existing asset $name (id $aid)"
-                curl -fsS -X DELETE -H "$AUTH" "$API/releases/assets/$aid" > /dev/null
-              fi
+              delete_asset "$name"
               echo "Uploading $name"
-              # Asset uploads must go to uploads.github.com, not api.github.com.
-              curl -fsS -X POST -H "$AUTH" \
-                -H "Content-Type: application/octet-stream" \
-                --data-binary @"$f" \
-                "$UPLOADS/releases/$REL_ID/assets?name=$name" > /dev/null
+              out="$(upload "$f" "$name")"
+              code="${out##*$'\n'}"
+              if [ "$code" = "422" ]; then
+                # Upload raced another run and the asset reappeared; retry once.
+                echo "Upload returned 422; clearing $name and retrying" >&2
+                delete_asset "$name"
+                out="$(upload "$f" "$name")"
+                code="${out##*$'\n'}"
+              fi
+              if [ "$code" != "201" ]; then
+                echo "Upload of $name failed (HTTP $code):" >&2
+                printf '%s\n' "${out%$'\n'*}" >&2
+                exit 1
+              fi
             done
             echo "Done."
 
