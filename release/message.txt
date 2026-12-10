@@ -1,3 +1,9 @@
+### 10 - Dec - 2026
+Im back.
+I made CrewFix which works with epic account. 
+
+I will add it to CrewLauncher.
+
 ### 2 - Dec - 2026
 Among Us rolled out a fix to tackle the bot issues in lobbies and actually checking for ownership in the itch.io account in the game too
 
