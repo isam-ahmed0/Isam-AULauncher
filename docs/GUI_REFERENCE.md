@@ -113,6 +113,11 @@ src/launcher/gui_qt/
 | 5 | Assets | `_build_assets_page()` | No | No |
 | 6 | News | `_build_news_page()` | Yes | No |
 | 7 | Mod Browser | `ModBrowserPage()` (`gui_qt/mod_browser.py`) | No | No |
+| 8 | Coming soon | `_build_coming_soon_page()` | No | No |
+
+Pages 2 (Mods) and 7 (Mod Browser) are disabled for now: the nav buttons still
+exist but `_switch_page()` routes them to the index-8 placeholder, which shows
+"… is disabled in this build / coming back soon". The real pages stay built.
 
 ### Page Margins
 - Game: 32, 20, 32, 20 (content below hero)

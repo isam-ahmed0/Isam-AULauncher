@@ -102,16 +102,17 @@ choices are retained but never paint or animate without `events.txt` or
 `--event <name>`.
 
 The web screens mirror the Qt feature set: Home (install/update/launch/stop,
-progress, version picker, folder inspection, home card), Mods (profiles,
-enable/disable, reorder, import, issue scan), Browse Mods (catalog search,
-categories, install/reinstall/remove), Regions (add/apply/ping/reset), News
+progress, version picker, folder inspection, home card), Regions (add/apply/ping/reset), News
 (live feed with offline cache), Settings (web/Qt
 themes, interface choice, Wine/GPU, behavior toggles), Updates (game/launcher
 checks with skip), Assets (AU-Assets-Swapper packs with add files/folder,
 activate, info, rename, duplicate, import/export) and About (versions, links,
-log tail). The Python bridge reuses the toolkit-free `gui_qt/profiles.py`,
-`gui_qt/regions.py` and `gui_qt/zipextract.py` helpers plus `assets_manager.py`;
-it never imports Qt widgets.
+log tail). **Mods** and **Browse Mods** are temporarily disabled in both the
+web and Qt front-ends and show a "coming back soon" placeholder; their bridge
+methods and pages are kept in place for when they return. The Python bridge
+reuses the toolkit-free `gui_qt/profiles.py`, `gui_qt/regions.py` and
+`gui_qt/zipextract.py` helpers plus `assets_manager.py`; it never imports Qt
+widgets.
 
 ## Qt interface (`src/launcher/gui_qt/`)
 

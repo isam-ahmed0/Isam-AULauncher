@@ -47,6 +47,10 @@ from ..assets_manager import AssetsManagerMixin
 
 import news as news_feed
 
+# Features temporarily pulled from the UI. Their pages stay built so they can
+# be restored by removing the entries here.
+COMING_SOON_PAGES = {"Mods", "Mod Browser"}
+
 
 class LauncherApp(GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrowserMixin,
                   UpdaterMixin, AssetsManagerMixin):
@@ -229,7 +233,8 @@ class LauncherApp(GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrows
             btn.setFixedSize(52, 52)
             btn.setIcon(icons.nav_icon(icon_name))
             btn.setIconSize(QSize(24, 24))
-            btn.setToolTip(label)
+            btn.setToolTip(
+                f"{label} — coming back soon" if label in COMING_SOON_PAGES else label)
             btn._nav_icon_name = icon_name
             btn.clicked.connect(lambda checked, i=idx, lbl=label: self._switch_page(i, lbl))
             sidebar_layout.addWidget(btn, 0, Qt.AlignmentFlag.AlignHCenter)
@@ -259,6 +264,7 @@ class LauncherApp(GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrows
         self.mod_browser.remove_requested.connect(self._cb_remove_mod)
         self.mod_browser.refresh_requested.connect(
             lambda: self._load_mod_catalog(force=True))
+        self.page_coming_soon = self._build_coming_soon_page()
         self.pages.addWidget(self.page_game)
         self.pages.addWidget(self.page_tools)
         self.pages.addWidget(self.page_mods)
@@ -267,6 +273,7 @@ class LauncherApp(GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrows
         self.pages.addWidget(self.page_assets)
         self.pages.addWidget(self.page_news)
         self.pages.addWidget(self.mod_browser)  # index 7
+        self.pages.addWidget(self.page_coming_soon)  # index 8
 
         right_layout.addWidget(self.pages, 1)
 
@@ -629,6 +636,34 @@ class LauncherApp(GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrows
     def _cb_refresh_news(self):
         self._run(self._load_news)
 
+    def _build_coming_soon_page(self):
+        """Placeholder for features that are temporarily disabled."""
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(32, 20, 32, 20)
+        layout.setSpacing(10)
+        layout.addStretch()
+
+        self._soon_title = QLabel("MODS")
+        self._soon_title.setObjectName("sectionTitle")
+        self._soon_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self._soon_title)
+
+        self._soon_message = QLabel(
+            "Mod support is disabled in this build.\nIt is coming back soon.")
+        self._soon_message.setObjectName("mutedText")
+        self._soon_message.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._soon_message.setWordWrap(True)
+        layout.addWidget(self._soon_message)
+
+        layout.addStretch()
+        return page
+
+    def _show_coming_soon(self, feature):
+        self._soon_title.setText(feature.upper())
+        self._soon_message.setText(
+            f"{feature} is disabled in this build.\nIt is coming back soon.")
+
     def _build_tools_page(self):
         page = QWidget()
         scroll = QScrollArea()
@@ -966,10 +1001,19 @@ class LauncherApp(GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrows
         lbl.setObjectName("sectionTitle")
         return lbl
 
+    def _highlight_nav(self, label):
+        effective = label if label in self.nav_buttons else "Home"
+        for name, btn in self.nav_buttons.items():
+            btn.setChecked(name == effective)
+
     def _switch_page(self, index, label):
         if label == "News":
             news_feed.mark_seen(self.config, self.news_item)
             self._news_notice_pending = None
+        if label in COMING_SOON_PAGES:
+            self._show_coming_soon(label)
+            index = self.pages.indexOf(self.page_coming_soon)
+            self._highlight_nav(label)
         if self.pages.currentIndex() == index:
             return
 
@@ -990,11 +1034,9 @@ class LauncherApp(GameActionsMixin, RegionEditorMixin, ModManagerMixin, ModBrows
                     self.assets_page.refresh()
                 except Exception:
                     logging.exception("Failed to refresh assets page")
-            if label == "Mod Browser":
+            if label == "Mod Browser" and index == self.pages.indexOf(self.mod_browser):
                 self._load_mod_catalog(force=True)
-            effective = label if label in self.nav_buttons else "Home"
-            for name, btn in self.nav_buttons.items():
-                btn.setChecked(name == effective)
+            self._highlight_nav(label)
             fade_in = QPropertyAnimation(effect, b"opacity", self.pages)
             fade_in.setDuration(120)
             fade_in.setStartValue(0.0)

@@ -12,9 +12,8 @@ import Sidebar from "../components/Sidebar.astro";
 import StatusBar from "../components/StatusBar.astro";
 import WinterFx from "../components/WinterFx.astro";
 import HomeView from "../components/views/Home.astro";
-import ModsView from "../components/views/Mods.astro";
+import ComingSoon from "../components/views/ComingSoon.astro";
 import AssetsView from "../components/views/Assets.astro";
-import BrowseView from "../components/views/Browse.astro";
 import RegionsView from "../components/views/Regions.astro";
 import NewsView from "../components/views/News.astro";
 import SettingsView from "../components/views/Settings.astro";
@@ -119,9 +118,19 @@ import AboutView from "../components/views/About.astro";
         <Sidebar />
         <main class="content" id="content">
           <HomeView />
-          <ModsView />
+          <ComingSoon
+            view="mods"
+            title="Mods"
+            heading="Mods are coming back"
+            blurb="Manage plugins in the active profile."
+          />
           <AssetsView />
-          <BrowseView />
+          <ComingSoon
+            view="browse"
+            title="Browse Mods"
+            heading="Mod browsing is coming back"
+            blurb="Discover and install community mods."
+          />
           <RegionsView />
           <NewsView />
           <SettingsView />

@@ -1,0 +1,27 @@
+---
+interface Props {
+  view: "mods" | "browse";
+  title: string;
+  heading: string;
+  blurb: string;
+}
+
+const { view, title, heading, blurb } = Astro.props;
+---
+
+<section class="view" data-view={view} id={`view-${view}`}>
+  <div class="page-head">
+    <div>
+      <h1>{title}</h1>
+      <p class="sub">{blurb}</p>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="empty">
+      <span class="badge-icon"><svg class="icon lg"><use href="#i-clock" /></svg></span>
+      <h3>{heading}</h3>
+      <p>This section is disabled for now. It is coming back soon.</p>
+    </div>
+  </section>
+</section>
