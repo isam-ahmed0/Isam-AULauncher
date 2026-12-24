@@ -225,6 +225,13 @@
 .live-status.level-danger { background: var(--danger-soft); color: var(--danger); }
 .live-status.level-info { background: var(--info-soft); color: var(--info); }
 
+.community-copy {
+  margin: 0 0 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 /* quick actions ------------------------------------------------------------ */
 .quick-grid {
   display: grid;

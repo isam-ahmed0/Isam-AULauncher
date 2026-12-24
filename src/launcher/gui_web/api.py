@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 from config import (APP_NAME, LAUNCHER_VERSION, DEFAULT_GAME_DIR,
-                    LAUNCHER_UPDATE_URL, SOURCE_CODE_URL)
+                    LAUNCHER_UPDATE_URL, SOURCE_CODE_URL, DISCORD_SERVER_URL)
 from platform_utils import IS_LINUX, IS_WINDOWS
 from file_manager import FileManager
 
@@ -113,7 +113,7 @@ class LauncherApi:
 
     def _regions(self):
         if self._regions_mgr is None:
-            from gui_qt.regions import RegionManager
+            from regions import RegionManager
             path = None
             if IS_LINUX:
                 try:
@@ -188,6 +188,7 @@ class LauncherApi:
                 "game_version": ctx.version(),
                 "platform": "windows" if IS_WINDOWS else ("linux" if IS_LINUX else "other"),
                 "dev": False,
+                "discord_invite": DISCORD_SERVER_URL,
             },
             "state": self.state(),
             "settings": self.settings_get().get("data", {}),
@@ -1532,7 +1533,7 @@ class LauncherApi:
 
     # ------------------------------------------------------------ settings
     SETTING_KEYS = (
-        "theme", "web_theme", "ui_mode", "display_backend", "auto_update",
+        "web_theme", "ui_mode", "auto_update",
         "discord_rpc", "create_shortcuts", "winter_fx", "winter_bg",
         "active_profile", "gpu_id", "wine_binary", "wine_prefix",
         "warn_plain_wine", "home_note",
@@ -1549,7 +1550,7 @@ class LauncherApi:
         payload["web_theme"] = effective_web_theme(
             s.get("web_theme", "aurora"), self.event
         )
-        payload["ui_mode"] = s.get("ui_mode", "web") or "web"
+        payload["ui_mode"] = self.ctx.config.get_ui_mode()
         for key in ("auto_update", "discord_rpc", "create_shortcuts",
                     "warn_plain_wine"):
             payload[key] = bool(s.get(key, True))
@@ -1575,10 +1576,10 @@ class LauncherApi:
             value = normalize_winter_choice(value)
         elif key == "ui_mode":
             value = str(value or "web").strip() or "web"
-        elif key == "display_backend":
-            value = str(value or "").strip().lower()
-            if value not in ("", "x11", "wayland"):
-                return _err("Invalid display backend.")
+            if value in ("qt", "gui", "ctk"):
+                value = "web"
+            if value not in ("web", "tk") and not value.startswith("custom:"):
+                return _err("Invalid interface.")
         elif key == "wine_binary":
             value = str(value or "").strip()
             if value:
@@ -1844,4 +1845,5 @@ class LauncherApi:
             "launcher_version": LAUNCHER_VERSION,
             "game_version": self.ctx.version(),
             "platform": "windows" if IS_WINDOWS else ("linux" if IS_LINUX else "other"),
+            "discord_invite": DISCORD_SERVER_URL,
         })

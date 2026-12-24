@@ -1,7 +1,8 @@
 #!/bin/sh
 # CrewLauncher launcher for the thin, source-based Linux packages.
 #
-# The package installs the Python sources and assets but not PySide6/webview.
+# The package installs the Python sources and assets but not pywebview/PySide6
+# (Qt WebEngine is only an optional embedded renderer for Web on Linux).
 # System packages are preferred; if they are missing, a private virtualenv is
 # bootstrapped once from src/launcher/requirements.txt on first launch.
 #
@@ -30,7 +31,7 @@ if ! command -v "$py" >/dev/null 2>&1; then
     exit 1
 fi
 
-# find_spec avoids importing the heavy Qt/webview modules just to test them.
+# find_spec avoids importing the heavy webview/renderer modules just to test them.
 if ! "$py" -c '
 import importlib.util
 mods = ("PySide6.QtWidgets", "PySide6.QtWebEngineWidgets", "webview", "qtpy",

@@ -167,13 +167,15 @@ Anything else (`numpy`, `pygame`, ...) will not import inside the frozen
 app. When you run from source, the packages installed in that Python are
 available instead. The Settings dropdown marks a custom GUI with
 `(unavailable: missing ...)` when its imports cannot be found, and the
-launcher shows the real error in a dialog when it falls back to Qt.
+launcher shows the real error in a dialog when it falls back to the Web
+interface (and then Lite if Web cannot start).
 
 ## When things go wrong
 
 - If the file is missing or crashes during startup, the launcher logs the
   traceback to `<appdata>/IsamAULauncher/logs/launcher.log`, shows a short
-  error dialog, and opens the builtin Qt interface instead.
+  error dialog, and opens the builtin Web interface instead (or Lite if Web is
+  unavailable).
 - Your GUI only counts as "finished" when `main()` returns; after that the
   launcher exits. If your interface has its own event loop (e.g.
   `root.mainloop()`), return only when the user closes it.

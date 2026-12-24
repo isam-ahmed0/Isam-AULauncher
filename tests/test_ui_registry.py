@@ -10,6 +10,48 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src" / "launcher"))
 
 import ui_registry  # noqa: E402
+from config import Config, DISCORD_SERVER_URL  # noqa: E402
+
+
+class InterfaceSelectionTests(unittest.TestCase):
+    def test_only_web_and_tk_are_builtin(self):
+        self.assertEqual([g["id"] for g in ui_registry.BUILTIN_GUIS],
+                         ["web", "tk"])
+
+    def test_legacy_qt_modes_map_to_web(self):
+        for legacy in ("qt", "gui", "ctk"):
+            with self.subTest(legacy=legacy):
+                cfg = SimpleNamespace(get_ui_mode=lambda: legacy)
+                self.assertEqual(ui_registry.resolve_mode("", cfg), "web")
+
+    def test_unknown_and_missing_custom_fall_back_to_web(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = SimpleNamespace(
+                guis_dir=Path(tmp),
+                get_ui_mode=lambda: "web",
+            )
+            self.assertEqual(ui_registry.resolve_mode("custom:missing", cfg),
+                             "web")
+            self.assertEqual(ui_registry.resolve_mode("unknown", cfg), "web")
+
+    def test_existing_custom_gui_is_kept(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            guis = Path(tmp)
+            (guis / "mygui.py").write_text("def main(ctx): pass\n",
+                                          encoding="utf-8")
+            cfg = SimpleNamespace(guis_dir=guis, get_ui_mode=lambda: "web")
+            self.assertEqual(ui_registry.resolve_mode("custom:mygui", cfg),
+                             "custom:mygui")
+
+    def test_config_maps_saved_legacy_modes(self):
+        cfg = Config.__new__(Config)
+        for legacy in ("qt", "gui", "ctk"):
+            with self.subTest(legacy=legacy):
+                cfg.settings = {"ui_mode": legacy}
+                self.assertEqual(cfg.get_ui_mode(), "web")
+
+    def test_shared_discord_server_url(self):
+        self.assertEqual(DISCORD_SERVER_URL, "https://discord.gg/4Vqyp4563W")
 
 
 class WebAvailabilityTests(unittest.TestCase):

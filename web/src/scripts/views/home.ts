@@ -40,6 +40,11 @@ export function initHome(): void {
   $("home-image-btn").addEventListener("click", setHomeImage);
   $("home-note-btn").addEventListener("click", editHomeNote);
   $("home-clear-btn").addEventListener("click", clearHomeCard);
+  $("home-discord").addEventListener("click", (e) => {
+    const invite = store.app.discord_invite;
+    e.preventDefault();
+    if (invite) void api("open_url", invite);
+  });
 
   spawnParticles();
 
@@ -613,6 +618,11 @@ export function render(): void {
 
   const sbDetail = document.getElementById("sb-detail");
   if (sbDetail) sbDetail.textContent = g.path || "";
+
+  const discord = $("home-discord") as HTMLAnchorElement;
+  const invite = store.app.discord_invite || "";
+  discord.hidden = !invite;
+  if (invite) discord.href = invite;
 
   if (!g.busy && !g.running && store.progress !== null) hideProgress();
 

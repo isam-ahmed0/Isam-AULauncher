@@ -45,17 +45,6 @@
         </div>
         <button class="switch" id="setting-winter-bg" aria-label="Winter background"></button>
       </div>
-      <div class="setting-row">
-        <div class="sr-text">
-          <div class="sr-title">Qt color theme</div>
-          <div class="sr-desc">Used the next time the full Qt interface starts.</div>
-        </div>
-        <select class="field" id="setting-theme">
-          <option>Forest</option><option>Violet</option><option>Coral</option>
-          <option>Slate</option><option>Ember</option><option>Plum</option>
-          <option>Mono</option>
-        </select>
-      </div>
     </section>
 
     <section class="card">
@@ -63,24 +52,12 @@
       <div class="setting-row">
         <div class="sr-text">
           <div class="sr-title">Default interface</div>
-          <div class="sr-desc">Switch between Web, Qt and Lite. Restart to apply.</div>
+          <div class="sr-desc">Choose Web or Lite (Tk). Lite is also the automatic fallback when Web cannot start. Restart to apply.</div>
         </div>
         <select class="field" id="setting-ui-mode">
           <option value="web">Web (default)</option>
-          <option value="qt">Qt (full)</option>
-          <option value="tk">Lite (lightweight)</option>
+          <option value="tk">Lite (fallback)</option>
         </select>
-      </div>
-      <div class="setting-row" id="setting-backend-row">
-        <div class="sr-text">
-          <div class="sr-title">Qt display backend</div>
-          <div class="sr-desc">Auto usually works; override for X11 or Wayland sessions.</div>
-        </div>
-        <div class="seg" id="setting-backend">
-          <button data-value="">Auto</button>
-          <button data-value="x11">X11</button>
-          <button data-value="wayland">Wayland</button>
-        </div>
       </div>
       <button class="btn block" id="settings-restart" style="margin-top:12px;">
         <svg class="icon sm"><use href="#i-refresh" /></svg>

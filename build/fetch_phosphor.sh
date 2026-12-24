@@ -15,7 +15,7 @@ DEST="$ROOT/src/launcher/resources/phosphor-icons"
 VERSION="${PHOSPHOR_VERSION:-2.1.1}"
 WEIGHT="${WEIGHT:-regular}"
 
-# Default set = the icons referenced in src/launcher/gui_qt/window/main.py
+# Default set = the bundled legacy icon set kept under resources/phosphor-icons
 DEFAULT_ICONS=(
     game-controller
     wrench

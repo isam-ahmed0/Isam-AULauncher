@@ -1,13 +1,13 @@
 """CrewLauncher - pywebview (web) front-end entry.
 
-Mirrors ``main_qt.main(argv, lock_held)``: parse args, build the shared
-:class:`ui_registry.AppContext`, expose the JS bridge, show a frameless window
-over the built Astro assets and block in ``webview.start()``.
+Parses args, builds the shared :class:`ui_registry.AppContext`, exposes the JS
+bridge, shows a frameless window over the built Astro assets and blocks in
+``webview.start()``.
 
 Return codes
     0   ran (or user closed) successfully
-    2   pywebview / webview backend unavailable -> caller falls back to Qt
-    3   web assets missing (run ``npm run build``) -> caller falls back to Qt
+    2   pywebview / webview backend unavailable -> caller falls back to Lite
+    3   web assets missing (run ``npm run build``) -> caller falls back to Lite
 """
 import argparse
 import atexit
@@ -119,7 +119,9 @@ def _resolve_url(args):
 def _pick_gui():
     """Backend for pywebview on Linux: WebKitGTK when available, else Qt.
 
-    Windows (WebView2) and macOS (WKWebView) use pywebview's default.
+    Qt here is only an optional embedded webview renderer, not the standalone
+    Qt interface. Windows (WebView2) and macOS (WKWebView) use pywebview's
+    default.
     """
     if not sys.platform.startswith("linux"):
         return None

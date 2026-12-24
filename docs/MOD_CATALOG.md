@@ -1,6 +1,6 @@
 # Mod Catalog
 
-The **Mod Browser** (Qt page 8, Web "Browse" page) lets users install BepInEx
+The **Mod Browser** (Web "Browse Mods" page) lets users install BepInEx
 mods from a remote catalog instead of hunting for DLLs on Discord. The catalog
 is a single JSON file hosted in a GitHub repository you control. The launcher
 never executes code from the catalog itself — it only downloads DLL files into

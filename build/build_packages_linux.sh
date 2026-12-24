@@ -5,7 +5,7 @@
 #   bash build/build_packages_linux.sh      # then, produces dist/packages/*
 #
 # The packages ship Python sources + assets only (~25 MB). Heavy runtimes
-# (PySide6, QtWebEngine, pywebview, Tk) are declared as system dependencies;
+# (pywebview, optional Qt WebEngine renderer, Tk) are declared as system dependencies;
 # the launcher bootstraps a private venv once if they are not installed.
 #
 # Outputs (dist/packages/):

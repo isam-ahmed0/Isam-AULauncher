@@ -1,13 +1,12 @@
 """CrewLauncher Lite — tkinter entry point.
 
-Lightweight front-end (install / play / uninstall, Discord RPC, settings).
-Shares the exact same toolkit-free backend as the Qt GUI; PySide6 is never
-imported on any code path.
+Lightweight fallback front-end (install / play / uninstall, Discord RPC,
+settings). Shares the exact same toolkit-free backend as the Web interface;
+PySide6 is never imported on any code path.
 """
 import os
 import sys
 import argparse
-import logging
 
 
 def _ensure_import_path():

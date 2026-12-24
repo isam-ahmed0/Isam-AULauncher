@@ -1,6 +1,6 @@
 """GPU detection and Wine-binary discovery (Linux).
 
-Toolkit-free so both the Qt and Tk front-ends can share it. Nothing here
+Toolkit-free so both the Web and Tk front-ends can share it. Nothing here
 installs anything; detection is best-effort and degrades to empty results when
 the usual tools (lspci, wine) are missing.
 """

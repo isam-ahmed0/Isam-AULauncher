@@ -26,18 +26,18 @@ in `web/` and launch the app with `--dev`.
 ```bash
 python src/launcher/main.py                 # default Web interface
 python src/launcher/main.py --ui web --dev  # Web interface + Astro dev server
-python src/launcher/main.py --ui qt         # full Qt interface (unchanged)
 python src/launcher/main.py --ui tk         # lightweight Lite interface
 python src/launcher/main.py --ui custom:mygui
-python src/launcher/main.py --no-splash     # skip Qt splash
 python src/launcher/main.py --version
 ```
 
-If Web assets or pywebview are unavailable, the launcher falls back to Qt; if
-Qt cannot start on Linux, it falls back to Lite. The interface can also be
-changed in **Settings > Interface** or via the `ui_mode` value in
-`config.json`. On Linux pywebview uses WebKitGTK when `gi` is installed,
-otherwise the Qt WebEngine backend (`qtpy` is in `requirements.txt`).
+If Web assets or pywebview are unavailable, the launcher transparently falls
+back to Lite (Tk). The interface can also be changed in
+**Settings > Interface** or via the `ui_mode` value in `config.json`. On Linux
+pywebview uses WebKitGTK when `gi` is installed, otherwise the Qt WebEngine
+renderer (`qtpy` is in `requirements.txt`); this is an embedded renderer, not a
+separate launcher interface. Legacy saved `ui_mode` values (`qt`, `gui`, `ctk`)
+are mapped to Web.
 
 ## Checks
 
@@ -53,10 +53,10 @@ python src/launcher/main.py --version       # entry point smoke test
 python -m unittest discover -s tests -v     # mod catalog backend tests
 ```
 
-Then run the app and exercise the changed screen in `--ui web` (and `--ui qt`
-/ `--ui tk` when shared code changes). The web views are plain TypeScript
-modules under `web/src/scripts/views/`; add a matching Astro component in
-`web/src/components/views/` and register the view in `router.ts`.
+Then run the app and exercise the changed screen in `--ui web` (and `--ui tk`
+when shared code or the Lite fallback changes). The web views are plain
+TypeScript modules under `web/src/scripts/views/`; add a matching Astro
+component in `web/src/components/views/` and register the view in `router.ts`.
 
 ## Building
 
@@ -113,7 +113,7 @@ raw-GitHub doc URLs and runtime downloads depend on those exact paths.
 
 ## News messages
 
-The News page (Web sidebar / Qt sidebar / Lite News button) shows the remote announcement
+The News page (Web sidebar / Lite News button) shows the remote announcement
 served from `release/message.txt` on the `crew` branch of
 `isam-ahmed0/Isam-AULauncher` (`MESSAGE_URL`; see `src/launcher/news.py`).
 The game builds themselves are published as releases in
@@ -190,8 +190,8 @@ in [../DOC/CUSTOM_GUI.md](../DOC/CUSTOM_GUI.md).
 
 - Keep the backend (`src/launcher/*.py`, not `gui_*/`) free of PySide6 and
   tkinter imports; import GUI toolkits lazily inside functions.
-- New Qt screens: a page in `gui_qt/` plus, if it has behavior, a mixin under
-  `gui_qt/window/`.
+- New Web views are plain TypeScript modules under `web/src/scripts/views/`
+  plus a matching Astro component under `web/src/components/views/`.
 - New release-served assets go in `release/`; new user docs in `DOC/`; new
   developer docs in `docs/`.
 - Historical code goes to `archive/` (never imported, never built) instead of

@@ -12,7 +12,7 @@ Linux and Windows launcher for the free Among Us client.
 - Installs the pinned BepInEx 6 IL2CPP runtime the first time a profile with
   mods is launched (or on demand from Mods); isam-client remains opt-in.
 - Manages mod and asset profiles, regions and Discord Rich Presence.
-- Mods and the community mod browser are available in the Web and Qt interfaces.
+- Mods and the community mod browser are available in the Web interface, with the Lite (Tk) interface as automatic fallback.
 
 Sign-in is handled by the game itself; the launcher does not manage accounts.
 

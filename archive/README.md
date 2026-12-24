@@ -8,7 +8,9 @@ Everything here is still available in the Git history as well.
 
 | Item | What it was | Why it is archived |
 |------|-------------|--------------------|
-| `gui_qt-legacy/` | The previous PySide6 interface (pre-redesign) | Replaced by `src/launcher/gui_qt/`; nothing imports it |
+| `gui_qt-legacy/` | The previous PySide6 interface (pre-redesign) | Replaced by `gui_qt/`; nothing imports it |
+| `gui_qt/`, `main_qt.py`, `qt_platform.py` | Standalone PySide6 interface, entry point and display backend helper | Replaced by Web (default) with Lite (Tk) fallback; shared `ProfileManager` and `RegionManager` moved to `src/launcher/profiles.py` and `src/launcher/regions.py` |
+| `GUI_REFERENCE.md` | Reference documentation for the Qt interface | The standalone Qt frontend was archived |
 | `gui_ctk/` | CustomTkinter interface prototype (+ `main_ctk.py` entry) | Never finished; `src/launcher/main.py` already maps `--ctk` to the Qt UI. Imports are relative to `src/launcher/`, so it does not run from here |
 | `dummy/` | Layout sketch (`sidebar-and-game.py`) used while designing the UI | Design scratch file |
 | `circleci-draft/` | Older CircleCI draft config | Superseded by `.circleci/config.yml` |

@@ -1,6 +1,6 @@
 """First-run Linux setup wizard (tkinter).
 
-Mirrors the Qt SetupWizard: picks GPU and Wine/Proton runner, saves choices.
+First-run wizard: picks GPU and Wine/Proton runner, saves choices.
 """
 import subprocess
 import tkinter as tk

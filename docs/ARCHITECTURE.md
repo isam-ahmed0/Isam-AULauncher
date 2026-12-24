@@ -1,18 +1,17 @@
 # Architecture
 
 CrewLauncher is a Python 3 desktop app. One **toolkit-free backend** does all
-the real work (downloads, game process, config), and three front-ends sit on
-top of it: a modern pywebview interface (the default), a full Qt interface and
-a lightweight Tk "Lite" interface. Users can also supply their own interface
-as a plain Python file (see [../DOC/CUSTOM_GUI.md](../DOC/CUSTOM_GUI.md)).
+the real work (downloads, game process, config), and two front-ends sit on
+top of it: a modern pywebview interface (the default) and a lightweight Tk
+"Lite" interface (the automatic fallback). Users can also supply their own
+interface as a plain Python file (see [../DOC/CUSTOM_GUI.md](../DOC/CUSTOM_GUI.md)).
 
 ```text
 src/launcher/main.py            entry point + interface selection
     |
     +-- gui_web/main.py         Web front-end  -> gui_web/ (pywebview, default)
     |   +-- web/                Astro + TypeScript UI (built -> resources/web)
-    +-- main_qt.py              Qt front-end   -> gui_qt/  (PySide6)
-    +-- main_lite.py            Lite front-end -> gui_tk/  (tkinter/ttk)
+    +-- main_lite.py            Lite front-end -> gui_tk/  (tkinter/ttk, fallback)
     +-- ui_registry.py          custom:<name>  -> user's file in <appdata>/guis/
     |
     +---------------- shared backend (no GUI imports ever) ----------------+
@@ -22,29 +21,30 @@ src/launcher/main.py            entry point + interface selection
     |  platform_utils.py OS paths, Wine prefix, Lutris/Steam lookups       |
     |  graphics.py       GPU selection, Wine binary resolution (Linux)     |
     |  file_manager.py   zip extraction, verify, shortcuts                 |
+    |  profiles.py       per-profile mod enable/disable and ordering       |
+    |  regions.py        Among Us regionInfo.json read/write               |
     |  mod_inspector.py  BepInEx DLL scanning (dupes/deps/metadata)        |
-    |  single_instance.py / app_restart.py / qt_platform.py                |
+    |  single_instance.py / app_restart.py                                 |
     +----------------------------------------------------------------------+
 ```
 
 ## Entry chain
 
-1. `main.py` parses `--ui web|qt|tk|custom:<name>` (`--web` is shorthand),
-   acquires the single-instance lock, resolves the mode via
-   `ui_registry.resolve_mode()` and dispatches.
+1. `main.py` parses `--ui web|tk|custom:<name>` (`--web` / `--tk` are
+   shortcuts), acquires the single-instance lock, resolves the mode via
+   `ui_registry.resolve_mode()` and dispatches. Legacy saved Qt modes
+   (`qt`, `gui`, `ctk`) map to Web.
 2. `gui_web/main.py` serves the built Astro assets on 127.0.0.1, opens a
    frameless pywebview window, exposes `LauncherApi` as `window.pywebview.api`
    and pushes backend events with `window.__clEvent`. Missing assets or an
-   unavailable webview makes `main.py` fall through to Qt.
-3. `main_qt.py` prepares the Qt platform (`qt_platform.py` picks X11/Wayland
-   before PySide6 is imported), shows the splash, then runs
-   `gui_qt.window.LauncherApp`.
-4. `main_lite.py` runs `gui_tk.app.LauncherLiteApp`.
-5. Custom GUIs are loaded by `ui_registry.run_custom_gui()` and receive an
+   unavailable pywebview makes `main.py` fall through to Lite. On Linux,
+   pywebview uses WebKitGTK when available and otherwise Qt WebEngine as an
+   embedded renderer (`qtpy`); this is not a separate launcher interface.
+3. `main_lite.py` runs `gui_tk.app.LauncherLiteApp` (also the fallback when a
+   custom GUI fails to load).
+4. Custom GUIs are loaded by `ui_registry.run_custom_gui()` and receive an
    `AppContext` (config + network + game core). They never import the built-in
    GUIs.
-
-If Qt cannot start on Linux, `main.py` transparently falls back to Lite.
 
 ## Backend modules (`src/launcher/`)
 
@@ -56,6 +56,8 @@ If Qt cannot start on Linux, `main.py` transparently falls back to Lite.
 | `platform_utils.py` | Cross-platform data dirs, Wine prefix discovery, Lutris/Steam/desktop integration helpers |
 | `graphics.py` | `lspci` GPU detection, `DRI_PRIME`/`__NV_PRIME_RENDER_OFFLOAD` env, Wine binary lookup |
 | `file_manager.py` | Extract zips with progress, file verification helpers |
+| `profiles.py` | `ProfileManager`: isolated mod profiles, enable/disable (`.disabled`), ordering and metadata |
+| `regions.py` | `RegionManager`: read/write Among Us `regionInfo.json` |
 | `assets_manager.py` | Toolkit-free AU-Assets-Swapper pack manager used by the Web interface (packs, files, metadata, active config, zip import/export) |
 | `bepinex.py` | Pinned BepInEx 6 IL2CPP download/verification, install and repair, launch requirement checks |
 | `mod_inspector.py` | Reads BepInEx plugin metadata; finds duplicates, missing deps, incompatibilities |
@@ -64,7 +66,6 @@ If Qt cannot start on Linux, `main.py` transparently falls back to Lite.
 | `news.py` | Remote announcement (`MESSAGE_URL`): fetch, change detection via seen-hash/`<!-- id -->` marker, offline cache, Markdown→plain text for Tk |
 | `seasonal_events.py` | Generic `release/events.txt` parser (`name: YYYY-MM-DD`), date/CLI resolution, cached offline fallback and effective event theme |
 | `app_restart.py` | Re-exec the launcher (used after UI/theme changes) |
-| `qt_platform.py` | Chooses/persists the Qt display backend, distro hints for missing libs |
 | `ui_registry.py` | Builtin GUI list, custom GUI discovery/loading, `AppContext` |
 
 **Rule:** nothing under the backend may import PySide6 or tkinter, so Lite and
@@ -102,43 +103,22 @@ Outside an event the snow canvas, frost CSS and background are inert: saved
 choices are retained but never paint or animate without `events.txt` or
 `--event <name>`.
 
-The web screens mirror the Qt feature set: Home (install/update/launch/stop,
-progress, version picker, folder inspection, home card), Regions (add/apply/ping/reset), News
-(live feed with offline cache), Settings (web/Qt
+The web screens cover: Home (install/update/launch/stop, progress, version
+picker, folder inspection, home card, Discord invite), Regions
+(add/apply/ping/reset), News (live feed with offline cache), Settings (web
 themes, interface choice, Wine/GPU, behavior toggles), Updates (game/launcher
 checks with skip), Assets (AU-Assets-Swapper packs with add files/folder,
 activate, info, rename, duplicate, import/export), Mods (profiles, installed
 plugins, BepInEx install/repair), Browse Mods (remote catalog install/remove)
-and About (versions, links, log tail). The Python bridge
-reuses the toolkit-free `gui_qt/profiles.py`, `gui_qt/regions.py` and
-`gui_qt/zipextract.py` helpers plus `assets_manager.py`; it never imports Qt
-widgets.
-
-## Qt interface (`src/launcher/gui_qt/`)
-
-- `window/main.py` — `LauncherApp`, the main window. Pages are built in
-  `_build_*` methods; behavior comes from mixins:
-  `window/game_actions.py`, `window/mod_manager.py`, `window/mod_browser.py`,
-  `window/region_editor.py`, `window/updater.py`
-  (news feed, change-only news notice, and game/launcher update checks with a
-  "skip this version" option).
-- `window/news.py` — `NewsBrowser`, the News page Markdown viewer (fetches
-  remote images through the network session).
-- `theme.py` + `themes/*.py` — palettes and the generated QSS.
-- `splash.py` / `video_splash.py` — static and video splash screens.
-- `dialogs.py` — Settings page, About page, help dialogs.
-- `assets_manager/` — asset-pack page (`tab.py`), pack files/manager
-  (`manager.py`), pack metadata (`pack_info.py`), models and the app mixin.
-- `mod_browser.py` — catalog page (search, category filter, details, install/reinstall).
-- Feature widgets: `mod_details.py`, `mod_warnings.py`, `profiles.py`,
-  `regions.py`, `version_picker.py`, `setup_wizard.py`, `theme_maker.py`,
-  `widgets.py`, `icons.py`, `worker.py` (thread → signal bridge),
-  `zipextract.py`, `game.py` (Qt signal facade over `GameCore`).
+and About (versions, links, log tail). The Python bridge reuses the
+toolkit-free `profiles.py`, `regions.py` and `assets_manager.py` helpers; it
+never imports Qt widgets.
 
 ## Tk interface (`src/launcher/gui_tk/`)
 
-- `app.py` — `LauncherLiteApp` (single window: install/play/uninstall,
-  settings, Discord RPC).
+- `app.py` — `LauncherLiteApp` (single window: install/play/uninstall, Discord
+  invite, settings, Discord RPC). Used when Web cannot start or when Lite is
+  selected explicitly.
 - `setup_wizard.py`, `settings.py`, `theme.py`, `util.py`.
 - `news.py` — `NewsDialog`: shows the remote announcement with clickable links.
 

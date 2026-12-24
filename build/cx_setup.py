@@ -13,12 +13,12 @@ from cx_Freeze import setup, Executable
 
 build_exe_options = {
     "packages": [
-        "PySide6",
+        "webview",
         "requests",
         "pypresence",
+        "packaging",
     ],
     "excludes": [
-        "tkinter",
         "unittest",
         "test",
         "email",

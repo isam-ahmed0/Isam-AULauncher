@@ -43,13 +43,12 @@ export interface StoreState {
     game_version: string;
     platform: string;
     dev: boolean;
+    discord_invite: string;
   };
   game: GameState;
   settings: {
-    theme: string;
     web_theme: string;
     ui_mode: string;
-    display_backend?: string;
     auto_update: boolean;
     discord_rpc: boolean;
     create_shortcuts: boolean;
@@ -110,13 +109,12 @@ export const store: StoreState = {
     game_version: "",
     platform: "linux",
     dev: false,
+    discord_invite: "",
   },
   game: emptyGame,
   settings: {
-    theme: "Forest",
     web_theme: "aurora",
     ui_mode: "web",
-    display_backend: "",
     auto_update: true,
     discord_rpc: true,
     create_shortcuts: true,

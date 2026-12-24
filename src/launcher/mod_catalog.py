@@ -1,7 +1,7 @@
 """Remote mod catalog: fetch, install and remove BepInEx mods.
 
 This module is deliberately toolkit-free — it must never import PySide6 or
-tkinter.  Qt only supplies callbacks/progress reporters.
+tkinter.  GUIs only supply callbacks/progress reporters.
 
 The catalog is a JSON file served over HTTPS (see ``docs/MOD_CATALOG.md``).
 It is always fetched fresh — no catalog or download cache — so a mod whose

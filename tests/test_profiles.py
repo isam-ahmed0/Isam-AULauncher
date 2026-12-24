@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src" / "launcher"))
 
-from gui_qt.profiles import ProfileManager  # noqa: E402
+from profiles import ProfileManager  # noqa: E402
 from mod_catalog import load_meta, save_meta  # noqa: E402
 
 

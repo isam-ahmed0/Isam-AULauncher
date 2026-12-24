@@ -4,7 +4,7 @@ Uses the expanded AppContext API. Works with tkinter.
 """
 import threading
 import tkinter as tk
-from tkinter import messagebox, filedialog
+from tkinter import filedialog
 
 GUI_NAME = "My Custom GUI"
 

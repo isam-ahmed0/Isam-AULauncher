@@ -14,7 +14,7 @@ pacman -Syu --noconfirm --needed \
   libxrandr libxcursor libxfixes libxdamage libxcomposite xcb-util \
   dbus tk python-pillow
 
-echo "[ci-arch] thin build; runtime Python/Qt packages are declared in the PKGBUILD."
+echo "[ci-arch] thin build; runtime Python/webview packages are declared in the PKGBUILD."
 echo "[ci-arch] only Pillow is needed here to generate package icons."
 
 echo "[ci-arch] creating unprivileged builder (makepkg refuses to run as root)"

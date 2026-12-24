@@ -1,7 +1,7 @@
 """Lite settings dialog (tkinter).
 
-Saves directly through the shared ``Config`` (same config.json as the Qt GUI),
-so both front-ends see identical settings.
+Saves directly through the shared ``Config`` (same config.json as the Web
+interface), so both front-ends see identical settings.
 """
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
@@ -63,18 +63,7 @@ class SettingsDialog:
         self.ui_combo.current(self._gui_index(self.config.get_ui_mode()))
         self.ui_combo.bind("<<ComboboxSelected>>", lambda _e: self._save_ui_mode())
 
-        if IS_LINUX:
-            drow = ttk.Frame(body, style="Card.TFrame")
-            drow.pack(fill="x", pady=(6, 0))
-            ttk.Label(drow, text="Display backend", style="CardMuted.TLabel").pack(side="left")
-            self.disp_combo = ttk.Combobox(
-                drow, state="readonly", width=30,
-                values=["Auto (recommended)", "X11 (xcb)", "Wayland"])
-            self.disp_combo.pack(side="right")
-            self.disp_combo.current(self._display_index(self.config.get_display_backend()))
-            self.disp_combo.bind("<<ComboboxSelected>>", lambda _e: self._save_display_backend())
-
-        ttk.Label(body, text="Changing the interface or display backend needs a restart.",
+        ttk.Label(body, text="Changing the interface needs a restart.",
                   style="CardMuted.TLabel").pack(anchor="w", pady=(2, 6))
 
         uirow = ttk.Frame(body, style="Card.TFrame")
@@ -216,14 +205,6 @@ class SettingsDialog:
         idx = self.ui_combo.current()
         if 0 <= idx < len(self._guis):
             self.config.set_ui_mode(self._guis[idx]["id"])
-
-    def _display_index(self, value):
-        return {"": 0, "x11": 1, "wayland": 2}.get(value, 0)
-
-    def _save_display_backend(self):
-        values = ["", "x11", "wayland"]
-        idx = self.disp_combo.current()
-        self.config.set_display_backend(values[idx] if 0 <= idx < len(values) else "")
 
     def _refresh_guis(self):
         self._guis = ui_registry.list_guis(self.config)

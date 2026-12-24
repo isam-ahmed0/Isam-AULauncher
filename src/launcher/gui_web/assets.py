@@ -58,7 +58,7 @@ def missing_build_message() -> str:
         "The web interface assets have not been built yet.\n\n"
         "Run:\n"
         "    cd web && npm install && npm run build\n\n"
-        "or start the launcher with --ui qt / --ui tk."
+        "or start the launcher with --ui tk."
     )
 
 

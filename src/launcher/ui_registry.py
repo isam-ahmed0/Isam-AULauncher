@@ -3,8 +3,7 @@
 Builtin interfaces:
 
 - ``web`` — modern pywebview interface (default)
-- ``qt``  — full PySide6 interface
-- ``tk``  — lightweight tkinter "Lite" interface
+- ``tk``  — lightweight tkinter "Lite" interface (automatic fallback)
 
 Custom interfaces are plain Python files in ``<appdata>/IsamAULauncher/guis/``.
 They may be ANY kind of Python program (tkinter, CLI, web server, ...): the
@@ -42,12 +41,6 @@ BUILTIN_GUIS = [
         "name": "CrewLauncher (Web)",
         "description": "Modern pywebview interface",
         "module": "webview",
-    },
-    {
-        "id": "qt",
-        "name": "CrewLauncher (Qt)",
-        "description": "Full-featured PySide6 interface",
-        "module": "PySide6",
     },
     {
         "id": "tk",
@@ -262,22 +255,23 @@ def list_guis(config):
 def resolve_mode(cli_mode, config):
     """Pick the interface id to launch.
 
-    Priority: CLI value > config ``ui_mode`` > ``web``. Legacy values
-    (``gui``, ``ctk``) map to ``qt``. Unknown or missing custom GUIs fall
-    back to ``qt``.
+    Priority: CLI value > config ``ui_mode`` > ``web``. Legacy Qt values
+    (``qt``, ``gui``, ``ctk``) map to ``web``. Unknown or missing custom GUIs
+    fall back to ``web`` (which in turn falls back to Lite if it cannot start).
     """
     mode = (cli_mode or "").strip() or config.get_ui_mode()
-    if mode in ("gui", "ctk"):
-        mode = "qt"
+    if mode in ("qt", "gui", "ctk"):
+        logging.info("Legacy UI mode %r mapped to Web", mode)
+        mode = "web"
     if mode.startswith("custom:"):
         name = mode.split(":", 1)[1].strip()
         if not custom_gui_path(config, name):
-            logging.warning("Custom GUI %r not found; falling back to Qt", mode)
-            return "qt"
+            logging.warning("Custom GUI %r not found; falling back to Web", mode)
+            return "web"
         return f"custom:{name}"
-    if mode not in ("qt", "tk", "web"):
-        logging.warning("Unknown ui_mode %r; falling back to Qt", mode)
-        return "qt"
+    if mode not in ("tk", "web"):
+        logging.warning("Unknown ui_mode %r; falling back to Web", mode)
+        return "web"
     return mode
 
 
@@ -300,15 +294,10 @@ class AppContext:
         from game_core import GameCore
         self.game = GameCore(config, self.network)
         try:
-            from gui_qt.profiles import ProfileManager
+            from profiles import ProfileManager
             self.profiles = ProfileManager(config.profiles_dir)
         except Exception:
             self.profiles = None
-        try:
-            from gui_qt.game import GameManager
-            self._game_manager = GameManager(config)
-        except Exception:
-            self._game_manager = None
 
     # -- info -----------------------------------------------------------
     @property

@@ -101,9 +101,10 @@ bash build/build_launcher_linux.sh     # -> dist/linux/CrewLauncher/ (thin, ~25 
 bash build/build_packages_linux.sh     # -> dist/packages/
 ```
 
-Linux packages do not bundle PySide6/QtWebEngine. The package manager installs
-them as dependencies; a portable `.run`/tarball install bootstraps a private
-virtualenv from `requirements.txt` on first launch if they are missing.
+Linux packages do not bundle pywebview/PySide6/QtWebEngine. The package manager
+installs them as dependencies (Qt WebEngine is the optional embedded renderer
+when WebKitGTK is unavailable); a portable `.run`/tarball install bootstraps a
+private virtualenv from `requirements.txt` on first launch if they are missing.
 
 `dist/packages/` contains:
 

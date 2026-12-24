@@ -1,7 +1,7 @@
 """
-GameCore — Qt-free game lifecycle logic (launch, stop, update, install).
+GameCore — toolkit-free game lifecycle logic (launch, stop, update, install).
 
-All game lifecycle logic lives here. GUIs (Qt and Tk) only wire up callbacks:
+All game lifecycle logic lives here. GUIs (Web and Tk) only wire up callbacks:
 ``on_status(text, level)``, ``on_progress(pct)``, ``on_started()`` and
 ``on_stopped()``. No GUI toolkit is imported, so lightweight front-ends can
 reuse the exact same backend without pulling in PySide6.

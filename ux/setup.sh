@@ -128,7 +128,7 @@ install_release() { # via the distro package manager
             run_root zypper --non-interactive install -y "$TMP/app.rpm" ;;
     esac
     log "CrewLauncher installed. Run it with: $APP_ID"
-    log "The package pulled in Python/Qt/webview dependencies automatically."
+    log "The package pulled in Python/webview/Qt-renderer dependencies automatically."
 }
 
 install_portable() { # --user: no sudo, tarball into ~/.local
@@ -144,7 +144,7 @@ install_portable() { # --user: no sudo, tarball into ~/.local
     ln -sf "$USER_DIR/app/$APP_BIN" "$USER_BIN"
     latest_tag > "$VERSION_FILE" || true
     log "CrewLauncher installed to $USER_DIR/app"
-    log "On first launch it uses your system Python/Qt packages, or builds a"
+    log "On first launch it uses your system Python/webview packages, or builds a"
     log "private venv if they are missing (needs an internet connection)."
     case ":$PATH:" in
         *":$HOME/.local/bin:"*) log "run it with: $APP_ID" ;;
@@ -155,7 +155,7 @@ install_portable() { # --user: no sudo, tarball into ~/.local
 # ------------------------------------------------------------- selfbuild
 selfbuild_deps() {
     # Thin build: only Python, npm (Web assets) and icon tooling are needed to
-    # stage the package. Qt/WebEngine are pulled in by the package itself.
+    # stage the package. Webview/Qt-renderer packages are pulled in by the package itself.
     case "$PM" in
         pacman)
             run_root pacman -Sy --noconfirm --needed \

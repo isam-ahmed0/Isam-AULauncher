@@ -59,7 +59,6 @@ export function initSettings(): void {
   applyEventVisibility();
   renderThemeCards();
   setThemeCards(effectiveWebTheme(store.settings.web_theme, activeEventName()));
-  wireSegmented("setting-backend", "display_backend");
   wireSwitch("setting-auto-update", "auto_update");
   wireSwitch("setting-discord", "discord_rpc");
   wireSwitch("setting-shortcuts", "create_shortcuts");
@@ -67,9 +66,6 @@ export function initSettings(): void {
   wireWinterSwitch("setting-winter-fx", "winter_fx");
   wireWinterSwitch("setting-winter-bg", "winter_bg");
 
-  ($("setting-theme") as HTMLSelectElement).addEventListener("change", (e) => {
-    void save("theme", (e.target as HTMLSelectElement).value);
-  });
   ($("setting-ui-mode") as HTMLSelectElement).addEventListener("change", (e) => {
     void changeInterface((e.target as HTMLSelectElement).value);
   });
@@ -132,7 +128,6 @@ function applyForm(): void {
   applyWinter();
   applyEventBadge();
 
-  setSegmented("setting-backend", values.display_backend || "");
   setSwitch("setting-auto-update", values.auto_update !== false);
   setSwitch("setting-discord", values.discord_rpc !== false);
   setSwitch("setting-shortcuts", values.create_shortcuts !== false);
@@ -140,12 +135,10 @@ function applyForm(): void {
   setSwitch("setting-winter-fx", normalizeWinterChoice(values.winter_fx) !== "off");
   setSwitch("setting-winter-bg", normalizeWinterChoice(values.winter_bg) !== "off");
 
-  ($("setting-theme") as HTMLSelectElement).value = values.theme || "Forest";
   ($("setting-ui-mode") as HTMLSelectElement).value = values.ui_mode || "web";
 
   const linux = store.app.platform === "linux";
   $("settings-linux").hidden = !linux;
-  $("setting-backend-row").hidden = !linux;
   applySystem();
 }
 
@@ -329,12 +322,6 @@ function setSwitch(id: string, on: boolean): void {
   $(id).classList.toggle("on", on);
 }
 
-function setSegmented(id: string, value: string): void {
-  for (const button of $(id).querySelectorAll<HTMLButtonElement>("button")) {
-    button.classList.toggle("on", (button.dataset.value ?? "") === value);
-  }
-}
-
 function wireSwitch(id: string, key: string): void {
   $(id).addEventListener("click", () => {
     const next = !$(id).classList.contains("on");
@@ -350,14 +337,4 @@ function wireWinterSwitch(id: string, key: string): void {
     setSwitch(id, next);
     void save(key, next ? "on" : "off");
   });
-}
-
-function wireSegmented(id: string, key: string): void {
-  for (const button of $(id).querySelectorAll<HTMLButtonElement>("button")) {
-    button.addEventListener("click", () => {
-      const value = button.dataset.value ?? "";
-      setSegmented(id, value);
-      void save(key, value);
-    });
-  }
 }

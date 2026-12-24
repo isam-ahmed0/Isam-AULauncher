@@ -72,7 +72,7 @@ AUTO_INSTALL_ISAM_CLIENT = False
 CREWFIXER_URL = "https://github.com/isam-ahmed0/crewfixer/raw/refs/heads/main/CrewFixAll.zip"
 ISAM_CLIENT_URL = "https://raw.githubusercontent.com/isam-ahmed0/Isam-AULauncher/crew/isam-client.zip"
 DISCORD_CLIENT_ID = "1543527340963930193"
-DISCORD_INVITE = ""
+DISCORD_SERVER_URL = "https://discord.gg/4Vqyp4563W"
 DISCORD_DOWNLOAD_URL = f"{SOURCE_CODE_URL}/releases/latest"
 DISCORD_WEBSITE_URL = SOURCE_CODE_URL
 YOUTUBE_CHANNEL = "https://www.youtube.com/@isam0ahmed"
@@ -108,8 +108,8 @@ class Config:
     def _load_settings(self) -> Dict:
         defaults = {
             "auto_update": True, "create_shortcuts": True,
-            "discord_rpc": True, "ui_mode": "web", "display_backend": "",
-            "active_profile": "Default", "theme": "Forest",
+            "discord_rpc": True, "ui_mode": "web",
+            "active_profile": "Default",
             "web_theme": "aurora",
             "events_cache": "",
             "winter_fx": "auto", "winter_bg": "auto",
@@ -189,24 +189,14 @@ class Config:
             logging.error(f"Failed to write game path: {e}")
 
     def get_ui_mode(self) -> str:
-        """Selected user interface: "web", "qt", "tk" or "custom:<name>"."""
+        """Selected user interface: "web", "tk" or "custom:<name>"."""
         mode = (self.settings.get("ui_mode") or "").strip()
-        if not mode or mode in ("gui", "ctk"):
+        if not mode or mode in ("qt", "gui", "ctk"):
             return "web"
         return mode
 
     def set_ui_mode(self, mode: str):
         self.settings["ui_mode"] = (mode or "").strip() or "web"
-        self.save_settings()
-
-    def get_display_backend(self) -> str:
-        """Preferred Qt display backend: "" (auto), "x11" or "wayland"."""
-        val = (self.settings.get("display_backend") or "").strip().lower()
-        return val if val in ("x11", "wayland") else ""
-
-    def set_display_backend(self, value: str):
-        val = (value or "").strip().lower()
-        self.settings["display_backend"] = val if val in ("x11", "wayland") else ""
         self.save_settings()
 
     def get_active_profile(self) -> str:
