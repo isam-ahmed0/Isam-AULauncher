@@ -3,14 +3,10 @@ import shutil
 import logging
 from pathlib import Path
 
-from PySide6.QtWidgets import (
-    QFileDialog, QMessageBox, QProgressBar,
-)
-from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from config import DEFAULT_GAME_DIR
 from file_manager import FileManager
-import gui_qt.theme as theme
 from gui_qt.zipextract import list_contents, extract_to
 
 
@@ -188,7 +184,8 @@ class GameActionsMixin:
                     self._invoke_main(lambda p=pct: self._update_progress(p))
 
                 def on_status(text, level):
-                    self._invoke_main(lambda t=text, l=level: self._set_status(t, l))
+                    self._invoke_main(
+                        lambda t=text, lvl=level: self._set_status(t, lvl))
 
                 self.game.update_progress.connect(on_progress)
                 self.game.status_message.connect(on_status)
@@ -215,6 +212,7 @@ class GameActionsMixin:
         from mod_inspector import inspect_profile_dlls
         from ..mod_warnings import ModWarningDialog
         from PySide6.QtWidgets import QDialog
+        from platform_utils import IS_LINUX
 
         profile_name = self.config.get_active_profile()
         profile_path = self.profile_mgr.profile_path(profile_name)
@@ -223,21 +221,58 @@ class GameActionsMixin:
             dlg = ModWarningDialog(issues, parent=self.window)
             if dlg.exec() != QDialog.DialogCode.Accepted:
                 return
-        from platform_utils import IS_LINUX
-        ok = self._launch_linux_game() if IS_LINUX else self.game.launch()
-        if ok:
-            self._update_main_btn()
+
+        gp = self.config.get_game_path()
+        if IS_LINUX and not self._check_linux_runner(gp):
+            return
+
+        # BepInEx may need to be downloaded before the game starts, so keep the
+        # whole launch off the UI thread.
+        self._busy_on()
+        self._set_status("Preparing to launch...", "info")
+
+        def on_status(text, level):
+            self._invoke_main(
+                lambda t=text, lvl=level: self._set_status(t, lvl))
+
+        def on_progress(pct):
+            self._invoke_main(lambda p=pct: self._update_progress(p))
+
+        self.game.status_message.connect(on_status)
+        self.game.update_progress.connect(on_progress)
+
+        def go():
+            try:
+                if IS_LINUX:
+                    ok = self.game.launch_wine(gp, gp / "Among Us.exe")
+                else:
+                    ok = self.game.launch()
+                if not ok:
+                    self._invoke_main(self._busy_off)
+            except Exception as exc:
+                logging.exception("Launch failed")
+                self._invoke_main(lambda msg=str(exc): self._set_status(
+                    f"Launch failed: {msg}", "danger"))
+                self._invoke_main(self._busy_off)
+            finally:
+                def finish():
+                    try:
+                        self.game.status_message.disconnect(on_status)
+                        self.game.update_progress.disconnect(on_progress)
+                    except (RuntimeError, TypeError):
+                        pass
+                    self._update_main_btn()
+                self._invoke_main(finish)
+
+        self._run(go)
 
     # --------------------------------------------------------------- linux launch
-    def _launch_linux_game(self):
-        """Launch the game with the selected Wine/Proton runner and GPU (Linux)."""
+    def _check_linux_runner(self, gp):
+        """Validate the Wine/Proton runner on the UI thread before launching."""
         import graphics
-        from platform_utils import IS_LINUX
-        gp = self.config.get_game_path()
         if not gp:
             QMessageBox.warning(self.window, "Error", "Game not installed!")
             return False
-
         runner = graphics.resolve_runner(self.config.get_wine_binary())
         if not runner or not self.config.is_linux_setup_complete():
             if self._offer_setup():
@@ -248,8 +283,7 @@ class GameActionsMixin:
                 "No Wine/Proton runner is configured.\n\n"
                 "Run the setup wizard (Settings \u2192 Graphics) or install Wine/Proton.")
             return False
-
-        return self.game.launch_wine(gp, gp / "Among Us.exe")
+        return True
 
     def _offer_setup(self):
         """Offer to open the setup wizard. Returns True if it was completed."""

@@ -23,7 +23,6 @@ pyinstaller --noconfirm --onedir --windowed --noupx ^
   --name CrewLauncher ^
   --icon src\launcher\resources\icon.ico ^
   --add-data "src\launcher\resources\icon.ico;resources" ^
-  --add-data "release\bepmods.zip;." ^
   --add-data "release\gameversion.txt;." ^
   src\launcher\main.py || exit /b 1
 

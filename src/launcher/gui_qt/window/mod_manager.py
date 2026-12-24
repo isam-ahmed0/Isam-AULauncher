@@ -133,7 +133,83 @@ class ModManagerMixin:
             self._refresh_profile_list()
 
     # ------------------------------------------------------------------ mods in profile
+    def _refresh_bepinex_status(self):
+        """Show whether the game folder has the required BepInEx runtime."""
+        if not hasattr(self, "_bepinex_status_label"):
+            return
+        from bepinex import profile_mod_count, runtime_status
+        gp = self.config.get_game_path()
+        status = runtime_status(gp)
+        mods = profile_mod_count(self.config)
+        active = self.config.get_active_profile()
+        label = self._bepinex_status_label
+        button = self._bepinex_install_btn
+        button.setEnabled(bool(gp and gp.is_dir()) and self.game.is_running is False)
+
+        if not gp or not gp.is_dir():
+            text = "BepInEx: set the game folder to enable mod support."
+            style = "mutedText"
+        elif status.get("ready"):
+            text = f"BepInEx {status['version']} is ready for modded profiles."
+            style = "successText"
+            button.setText("Repair BepInEx")
+        elif mods:
+            text = (f"{status.get('reason', 'BepInEx is missing.')} "
+                    f"Required before launching '{active}'.")
+            style = "dangerText"
+            button.setText("Install BepInEx")
+        else:
+            text = (f"{status.get('reason', 'BepInEx is not installed.')} "
+                    "It installs automatically when you launch a profile with mods.")
+            style = "mutedText"
+            button.setText("Install BepInEx")
+        label.setText(text)
+        if label.objectName() != style:
+            label.setObjectName(style)
+            label.style().polish(label)
+
+    def _cb_install_bepinex(self):
+        gp = self.config.get_game_path()
+        if not gp or not gp.is_dir():
+            QMessageBox.warning(self.window, "Error", "Set a valid game folder first.")
+            return
+        if self.game.is_running:
+            QMessageBox.warning(self.window, "Error", "Close Among Us before installing BepInEx.")
+            return
+        from bepinex import install_runtime
+
+        label = self._bepinex_status_label
+        button = self._bepinex_install_btn
+        button.setEnabled(False)
+
+        def go():
+            def on_status(text, level):
+                style = {"success": "successText", "danger": "dangerText",
+                         "warning": "dangerText"}.get(level, "infoText")
+                self._invoke_main(lambda t=text, s=style: (
+                    label.setText(t), label.setObjectName(s), label.style().polish(label)))
+
+            ok, message = install_runtime(
+                self.config, self.network, gp,
+                progress_callback=lambda pct: self._invoke_main(
+                    lambda p=pct: self._set_status(f"Installing BepInEx... {p:.0f}%", "info")),
+                status_callback=on_status,
+            )
+
+            def done():
+                self._refresh_bepinex_status()
+                self._mods_status.setText(message)
+                self._mods_status.setObjectName("successText" if ok else "dangerText")
+                self._mods_status.style().polish(self._mods_status)
+                if not ok:
+                    QMessageBox.warning(self.window, "BepInEx install failed", message)
+
+            self._invoke_main(done)
+
+        self._run(go)
+
     def _cb_refresh_mods(self):
+        self._refresh_bepinex_status()
         self._mods_list.clear()
         name = self._profile_combo.currentText()
         if not name:

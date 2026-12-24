@@ -107,6 +107,10 @@ class LauncherApi:
             self._catalog_mgr = ModCatalogManager(self.ctx.config, self.ctx.network)
         return self._catalog_mgr
 
+    def _bepinex(self):
+        from bepinex import BepInExManager
+        return BepInExManager(self.ctx.config, self.ctx.network)
+
     def _regions(self):
         if self._regions_mgr is None:
             from gui_qt.regions import RegionManager
@@ -402,6 +406,11 @@ class LauncherApi:
 
     def _launch_worker(self):
         ok = False
+        game = self.ctx.game
+        old_status, old_progress = game.on_status, game.on_progress
+        game.on_status = lambda text, level: self.em.emit(
+            "status", {"text": text, "level": level})
+        game.on_progress = lambda pct: self.em.emit("progress", {"pct": float(pct)})
         try:
             if IS_LINUX:
                 import graphics
@@ -426,6 +435,7 @@ class LauncherApi:
             self.em.emit("toast", {"level": "danger", "title": "Launch failed",
                                    "message": str(exc)})
         finally:
+            game.on_status, game.on_progress = old_status, old_progress
             with self._lock:
                 self._busy = False
             if ok:
@@ -1094,6 +1104,66 @@ class LauncherApi:
         })
         self._emit_mods()
         self._catalog_worker(force=False)
+
+    # ----------------------------------------------------------- BepInEx
+    def bepinex_status(self):
+        """Runtime state plus whether the active profile needs it."""
+        from bepinex import profile_mod_count, runtime_status
+        gp = self.ctx.game_path()
+        profile = self.ctx.get_active_profile()
+        status = runtime_status(gp)
+        status.update({
+            "has_game": bool(gp and Path(gp).is_dir()),
+            "mod_count": profile_mod_count(self.ctx.config, profile),
+            "profile": profile,
+        })
+        return _ok(status)
+
+    def bepinex_install(self):
+        """Install or repair BepInEx in the background."""
+        gp = self.ctx.game_path()
+        if not gp or not Path(gp).is_dir():
+            return _err("Set a valid game folder first.")
+        if self._running():
+            return _err("Close Among Us before installing BepInEx.")
+        with self._lock:
+            if self._busy:
+                return _err("Another action is running.")
+            self._busy = True
+        self._spawn(self._bepinex_install_worker, gp)
+        return _ok({"started": True})
+
+    def _bepinex_install_worker(self, gp):
+        from bepinex import install_runtime
+        ok = False
+        message = "Could not install BepInEx."
+
+        def on_progress(pct):
+            self.em.emit("progress", {"pct": float(pct)})
+
+        def on_status(text, level):
+            self.em.emit("status", {"text": text, "level": level})
+            if level == "success":
+                self.em.emit("toast", {
+                    "level": "success", "title": "BepInEx", "message": text})
+
+        try:
+            ok, message = install_runtime(
+                self.ctx.config, self.ctx.network, gp,
+                progress_callback=on_progress, status_callback=on_status)
+        except Exception as exc:
+            log.exception("BepInEx install failed")
+            message = f"Could not install BepInEx: {exc}"
+        finally:
+            with self._lock:
+                self._busy = False
+            self.em.emit("bepinex_result", {"ok": ok, "message": message})
+            self.em.emit("toast", {
+                "level": "success" if ok else "danger",
+                "title": "BepInEx installed" if ok else "BepInEx install failed",
+                "message": message,
+            })
+            self._emit_state()
 
     # ------------------------------------------------------------ regions
     def regions_get(self):

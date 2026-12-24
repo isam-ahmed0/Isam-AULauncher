@@ -37,20 +37,88 @@ export function initMods(): void {
   $("mods-import").addEventListener("click", importMods);
   document.getElementById("mods-import-empty")?.addEventListener("click", importMods);
   $("mods-scan").addEventListener("click", scanIssues);
+  $("mods-bepinex-install").addEventListener("click", installBepInEx);
 
   $("profile-select").addEventListener("change", () => {
     selectedProfile = ($("profile-select") as HTMLSelectElement).value;
     void loadMods(selectedProfile);
   });
 
-  on("profiles_changed", (data) => applyProfiles(data));
-  on("mods_changed", (data) => applyMods(data));
+  on("profiles_changed", (data) => {
+    applyProfiles(data);
+    void loadBepInExStatus();
+  });
+  on("mods_changed", (data) => {
+    applyMods(data);
+    void loadBepInExStatus();
+  });
   on("mod_issues", (data) => showIssues(data?.issues ?? []));
+  on("bepinex_result", () => {
+    installingBepInEx = false;
+    void loadBepInExStatus();
+  });
   on("catalog_install_done", () => {
     void loadProfiles();
   });
 
   void loadProfiles();
+  void loadBepInExStatus();
+}
+
+let installingBepInEx = false;
+
+export async function loadBepInExStatus(): Promise<void> {
+  const res = await api<any>("bepinex_status");
+  if (!res.ok || !res.data) return;
+  const data = res.data;
+  const notice = $("mods-bepinex-notice");
+  const button = $("mods-bepinex-install") as HTMLButtonElement;
+  const text = $("mods-bepinex-text");
+
+  let style = "info";
+  let message = "";
+  if (!data.has_game) {
+    message = "Set the game folder before installing BepInEx.";
+    button.hidden = true;
+  } else if (data.ready) {
+    message = `BepInEx ${data.version} is ready. Modded profiles use this runtime.`;
+    button.hidden = false;
+    button.textContent = "Repair BepInEx";
+  } else if (data.mod_count > 0) {
+    style = "danger";
+    message = `${data.reason} Required before launching “${data.profile}”.`;
+    button.hidden = false;
+    button.textContent = "Install BepInEx";
+  } else {
+    style = "warning";
+    message = `${data.reason} It installs automatically when you launch a profile with mods.`;
+    button.hidden = false;
+    button.textContent = "Install BepInEx";
+  }
+  notice.className = `notice ${style} show`;
+  text.textContent = message;
+  if (installingBepInEx) {
+    button.disabled = true;
+    button.textContent = "Installing…";
+  } else {
+    button.disabled = false;
+  }
+}
+
+async function installBepInEx(): Promise<void> {
+  if (installingBepInEx) return;
+  installingBepInEx = true;
+  const button = $("mods-bepinex-install") as HTMLButtonElement;
+  button.disabled = true;
+  button.textContent = "Installing…";
+  const res = await api("bepinex_install");
+  if (!res.ok) {
+    installingBepInEx = false;
+    await loadBepInExStatus();
+    toast({ title: "BepInEx install failed", message: res.error, level: "danger" });
+    return;
+  }
+  // The result event clears the working state when the worker finishes.
 }
 
 export async function loadProfiles(): Promise<void> {

@@ -9,10 +9,10 @@ Linux and Windows launcher for the free Among Us client.
 - Installs and updates the game version pinned in `release/gameversion.txt`
   from the `isam-ahmed0/au_mods` releases.
 - Runs **CrewFixer** after every install/update, or on demand from Home/Tools.
-- BepInEx and isam-client are no longer installed automatically (opt-in via
-  `AUTO_INSTALL_*` in `src/launcher/config.py`).
-- Manages asset profiles, regions and Discord Rich Presence.
-- Mods and the mod browser are temporarily disabled (coming back soon).
+- Installs the pinned BepInEx 6 IL2CPP runtime the first time a profile with
+  mods is launched (or on demand from Mods); isam-client remains opt-in.
+- Manages mod and asset profiles, regions and Discord Rich Presence.
+- Mods and the community mod browser are available in the Web and Qt interfaces.
 
 Sign-in is handled by the game itself; the launcher does not manage accounts.
 

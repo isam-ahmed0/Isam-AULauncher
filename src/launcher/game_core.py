@@ -6,7 +6,6 @@ All game lifecycle logic lives here. GUIs (Qt and Tk) only wire up callbacks:
 ``on_stopped()``. No GUI toolkit is imported, so lightweight front-ends can
 reuse the exact same backend without pulling in PySide6.
 """
-import sys
 import time
 import logging
 import subprocess
@@ -14,7 +13,7 @@ from pathlib import Path
 
 from config import (
     GAME_REPO, GAME_ASSET_NAME, CREWFIXER_URL, ISAM_CLIENT_URL,
-    AUTO_INSTALL_BEPINEX, AUTO_INSTALL_ISAM_CLIENT,
+    AUTO_INSTALL_ISAM_CLIENT,
 )
 from network import NetworkManager
 from file_manager import FileManager
@@ -67,6 +66,16 @@ class GameCore:
             return self._process.pid
         return 0
 
+    def _prepare_mod_runtime(self, gp: Path):
+        """Install BepInEx when the active profile contains mods."""
+        from bepinex import ensure_for_launch
+
+        return ensure_for_launch(
+            self.config, self.network, gp,
+            progress_callback=self._progress,
+            status_callback=self._status,
+        )
+
     def launch(self):
         """Launch Among Us. Returns True on success."""
         gp = self.config.get_game_path()
@@ -83,9 +92,19 @@ class GameCore:
             self._status("Game is already running!", "warning")
             return False
 
+        ok, message, installed = self._prepare_mod_runtime(gp)
+        if not ok:
+            self._status(message, "danger")
+            return False
+
         try:
             self._process = subprocess.Popen([str(exe)], cwd=str(gp))
-            self._status("Game launched!", "success")
+            if installed:
+                self._status(
+                    "Game launched! The first modded launch may take longer while "
+                    "BepInEx prepares the game.", "success")
+            else:
+                self._status("Game launched!", "success")
             self._started()
             return True
         except PermissionError:
@@ -108,11 +127,21 @@ class GameCore:
             exe_path = gp / exe_path
         prefix = self.config.get_wine_prefix()
         gpu = self.config.get_gpu()
+        ok, message, installed = self._prepare_mod_runtime(gp)
+        if not ok:
+            self._status(message, "danger")
+            return False
         cmd = [runner] + graphics.runner_args(runner, exe_path)
         try:
+            # runner_env adds the native winhttp override BepInEx needs.
             self._process = subprocess.Popen(
                 cmd, cwd=str(gp), env=runner_env(runner, prefix, gpu=gpu))
-            self._status("Game launched!", "success")
+            if installed:
+                self._status(
+                    "Game launched! The first modded launch may take longer while "
+                    "BepInEx prepares the game.", "success")
+            else:
+                self._status("Game launched!", "success")
             self._started()
             return True
         except OSError as e:
@@ -216,13 +245,8 @@ class GameCore:
                 self._status("Among Us.exe not found after extraction!", "danger")
                 return False
 
-        # BepInEx and isam-client are no longer installed automatically.
-        # They stay available as helpers and can be re-enabled in config.py
-        # (AUTO_INSTALL_BEPINEX / AUTO_INSTALL_ISAM_CLIENT).
-        if AUTO_INSTALL_BEPINEX:
-            self._status("Installing BepInEx...", "info")
-            self._install_bepinex(game_path)
-
+        # BepInEx is installed on demand before launching a modded profile.
+        # isam-client stays an optional helper enabled in config.py.
         if AUTO_INSTALL_ISAM_CLIENT:
             self._status("Installing isam-client...", "info")
             self._install_isam_client(game_path)
@@ -235,34 +259,6 @@ class GameCore:
         self.config.set_game_path(game_path)
         self._status("Installation complete!", "success")
         return True
-
-    def _find_bepmods_zip(self):
-        """Locate the bundled bepmods.zip."""
-        if getattr(sys, 'frozen', False):
-            base = Path(sys.executable).parent
-            # PyInstaller >= 6 (onedir) puts datas in ``_internal/``; PyInstaller
-            # 5.x (used for the Win7 build) places them straight next to the exe.
-            for zp in (base / "_internal" / "bepmods.zip", base / "bepmods.zip"):
-                if zp.exists():
-                    return zp
-        else:
-            # game_core.py lives in src/launcher/, so repo root is three up.
-            zp = Path(__file__).resolve().parent.parent.parent / "release" / "bepmods.zip"
-            if zp.exists():
-                return zp
-        return None
-
-    def _install_bepinex(self, game_path: Path):
-        """Extract bepmods.zip into the game folder if found."""
-        zp = self._find_bepmods_zip()
-        if not zp:
-            self._status("bepmods.zip not found — skipping BepInEx", "warning")
-            return
-        self._status("Extracting BepInEx...", "info")
-        if not FileManager.extract_zip(zp, game_path):
-            self._status("BepInEx extraction failed", "warning")
-            return
-        self._status("BepInEx installed!", "success")
 
     def _install_isam_client(self, game_path: Path):
         """Download and extract isam-client.zip into the game folder."""

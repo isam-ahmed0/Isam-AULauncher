@@ -57,6 +57,7 @@ If Qt cannot start on Linux, `main.py` transparently falls back to Lite.
 | `graphics.py` | `lspci` GPU detection, `DRI_PRIME`/`__NV_PRIME_RENDER_OFFLOAD` env, Wine binary lookup |
 | `file_manager.py` | Extract zips with progress, file verification helpers |
 | `assets_manager.py` | Toolkit-free AU-Assets-Swapper pack manager used by the Web interface (packs, files, metadata, active config, zip import/export) |
+| `bepinex.py` | Pinned BepInEx 6 IL2CPP download/verification, install and repair, launch requirement checks |
 | `mod_inspector.py` | Reads BepInEx plugin metadata; finds duplicates, missing deps, incompatibilities |
 | `mod_catalog.py` | Remote mod catalog: fetch a JSON manifest fresh on every load (no cache), install/reinstall/remove mods into profiles from fresh downloads, per-profile `mods.json` metadata (see [MOD_CATALOG.md](MOD_CATALOG.md)) |
 | `single_instance.py` | Cross-platform advisory lock in the app data dir |
@@ -106,10 +107,9 @@ progress, version picker, folder inspection, home card), Regions (add/apply/ping
 (live feed with offline cache), Settings (web/Qt
 themes, interface choice, Wine/GPU, behavior toggles), Updates (game/launcher
 checks with skip), Assets (AU-Assets-Swapper packs with add files/folder,
-activate, info, rename, duplicate, import/export) and About (versions, links,
-log tail). **Mods** and **Browse Mods** are temporarily disabled in both the
-web and Qt front-ends and show a "coming back soon" placeholder; their bridge
-methods and pages are kept in place for when they return. The Python bridge
+activate, info, rename, duplicate, import/export), Mods (profiles, installed
+plugins, BepInEx install/repair), Browse Mods (remote catalog install/remove)
+and About (versions, links, log tail). The Python bridge
 reuses the toolkit-free `gui_qt/profiles.py`, `gui_qt/regions.py` and
 `gui_qt/zipextract.py` helpers plus `assets_manager.py`; it never imports Qt
 widgets.
@@ -167,7 +167,7 @@ logs/launcher.log  log file
 - `DOC/` is bundled into the build and also fetched from raw GitHub URLs, so
   its path must not change.
 - `release/` mirrors files served by the update hosting repo (see
-  `scripts/sync_release.py`); `bepmods.zip`, `7z.exe` and `gameversion.txt`
+  `scripts/sync_release.py`); `7z.exe` and `gameversion.txt`
   (the pinned game version) are also inputs to builds and installers.
 - `isam-client.zip` in the repo root is downloaded by `game_core.py` when the
   optional `AUTO_INSTALL_ISAM_CLIENT` path is enabled; do not move it.

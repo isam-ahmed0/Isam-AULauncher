@@ -64,9 +64,8 @@ GAME_RELEASES_FEED = f"https://github.com/{GAME_REPO}/releases.atom"
 # so bumping the game means publishing a release there — not editing this.
 GAME_VERSION_FALLBACK = "19.1s"
 
-# Optional extras that used to run after every install/update. They are now
-# opt-in: flip these to True to bring the automatic behaviour back.
-AUTO_INSTALL_BEPINEX = False
+# Optional extra that used to run after every install/update. It is now
+# opt-in: flip this to True to bring the automatic behaviour back.
 AUTO_INSTALL_ISAM_CLIENT = False
 
 # CrewFixer is a small patch archive extracted straight into the game folder.

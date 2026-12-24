@@ -30,7 +30,6 @@
 !define SIDEBAR_BMP   "${ROOT}\installer\sidebar.bmp"
 !define LAUNCHER_DIR  "${ROOT}\dist\CrewLauncher"
 !define SEVENZ_EXE    "${ROOT}\release\7z.exe"
-!define BEPMODS_ZIP   "${ROOT}\release\bepmods.zip"
 
 Name    "${APP_NAME}"
 OutFile "${ROOT}\dist\CrewLauncher-Setup-Offline.exe"
@@ -119,11 +118,10 @@ Section "CrewLauncher (required)" SecMain
   WriteRegStr HKCU "Software\${APP_NAME}" "Install_Location" "$INSTDIR"
 SectionEnd
 
-Section "Support tools (7-zip + mods)" SecTools
+Section "Support tools (7-zip)" SecTools
   SectionIn RO
   SetOutPath "$INSTDIR"
   File /oname=7z.exe "${SEVENZ_EXE}"
-  File /oname=bepmods.zip "${BEPMODS_ZIP}"
 SectionEnd
 
 Section /o "Desktop shortcut" SecDesktop

@@ -160,8 +160,6 @@ Section "Support tools (7-zip + mods)" SecTools
   SetOutPath "$INSTDIR"
   nsExec::ExecToStack 'cmd /c copy /Y "$PLUGINSDIR\extracted\7z.exe" "$INSTDIR\7z.exe"'
   Pop $0
-  nsExec::ExecToStack 'cmd /c copy /Y "$PLUGINSDIR\extracted\bepmods.zip" "$INSTDIR\bepmods.zip"'
-  Pop $0
 SectionEnd
 
 Section /o "Desktop shortcut" SecDesktop

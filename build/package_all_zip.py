@@ -4,7 +4,6 @@
 Archive layout (at the zip root), matching what the installers extract:
     CrewLauncher/       PyInstaller onedir output (CrewLauncher.exe + _internal/)
     7z.exe              release/7z.exe
-    bepmods.zip         release/bepmods.zip
 
 Run from anywhere:  python build/package_all_zip.py
 """
@@ -21,7 +20,6 @@ DIRS = [
 ]
 FILES = [
     (ROOT / "release" / "7z.exe", "7z.exe"),
-    (ROOT / "release" / "bepmods.zip", "bepmods.zip"),
 ]
 
 

@@ -78,7 +78,7 @@ AppVeyor installs Node via Chocolatey; GitHub Actions uses
 `actions/setup-node`.
 
 Linux packages are **thin** (~25 MB): `build/build_launcher_linux.sh` stages
-Python sources, `DOC/`, `bepmods.zip` and a symlink-safe launcher script; it
+Python sources, `DOC/` and a symlink-safe launcher script; it
 does not bundle PySide6, QtWebEngine, ICU or a Python runtime. The package
 metadata declares those as system dependencies (Arch: `pyside6`,
 `qt6-webengine`, `python-pywebview`, `python-qtpy`, ...; deb/rpm: `python3`,

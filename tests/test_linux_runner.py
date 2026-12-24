@@ -30,6 +30,13 @@ class FakeConfig:
     def get_gpu(self):
         return ""
 
+    def get_active_profile(self):
+        return "Default"
+
+    @property
+    def profiles_dir(self):
+        return self.prefix / "profiles"
+
 
 class LinuxRunnerTests(unittest.TestCase):
     def setUp(self):
@@ -122,6 +129,16 @@ class LinuxRunnerTests(unittest.TestCase):
         self.assertEqual(kwargs["cwd"], str(gp))
         self.assertEqual(
             kwargs["env"]["STEAM_COMPAT_DATA_PATH"], str(self.root / ".amongus"))
+        self.assertIn("winhttp=n,b", kwargs["env"]["WINEDLLOVERRIDES"])
+        self.assertIn("winmm=n,b", kwargs["env"]["WINEDLLOVERRIDES"])
+
+    def test_dll_overrides_keep_existing_entries(self):
+        from platform_utils import dll_overrides
+        value = dll_overrides("dinput8=n,b;winhttp=builtin")
+        self.assertIn("dinput8=n,b", value)
+        self.assertIn("winhttp=builtin", value)
+        self.assertIn("winmm=n,b", value)
+        self.assertNotIn("winhttp=n,b", value)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,8 @@ import { on } from "./events";
 import { initRouter, onNavigate, currentView } from "./router";
 import { toast } from "./toast";
 import { initHome, render as renderHome } from "./views/home";
+import { initMods, loadBepInExStatus, loadProfiles } from "./views/mods";
+import { initBrowse, loadCatalog } from "./views/browse";
 import { initAssets, loadAssets } from "./views/assets";
 import { initRegions, loadRegions } from "./views/regions";
 import { initNews, loadNews } from "./views/news";
@@ -147,6 +149,8 @@ async function boot(): Promise<void> {
   initKeyboard();
   wireEvents();
   initHome();
+  initMods();
+  initBrowse();
   initAssets();
   initRegions();
   initNews();
@@ -156,6 +160,11 @@ async function boot(): Promise<void> {
 
   onNavigate((view) => {
     if (!isDesktop()) return;
+    if (view === "mods") {
+      void loadProfiles();
+      void loadBepInExStatus();
+    }
+    if (view === "browse") void loadCatalog();
     if (view === "assets") void loadAssets();
     if (view === "regions") void loadRegions();
     if (view === "news") void loadNews(false);
@@ -217,6 +226,11 @@ async function boot(): Promise<void> {
     });
   }
   renderHome();
+  if (currentView() === "mods") {
+    void loadProfiles();
+    void loadBepInExStatus();
+  }
+  if (currentView() === "browse") void loadCatalog();
 
   const sbVersion = $("sb-version");
   if (sbVersion) {

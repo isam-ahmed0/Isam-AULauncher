@@ -185,26 +185,26 @@ def runner_env(runner=None, prefix=None, gpu=None):
     return env
 
 
-# CrewFixer extracts a native ``winmm.dll`` into the game folder, so Wine has
-# to prefer native libraries for that DLL instead of its builtin stub.
-WINE_DLL_OVERRIDES = "winmm=n,b"
+# CrewFixer ships a native ``winmm.dll`` and BepInEx injects through its
+# ``winhttp.dll``, so Wine must prefer the files in the game folder.
+WINE_DLL_OVERRIDES = ("winmm=n,b", "winhttp=n,b")
 
 
 def dll_overrides(existing=None):
-    """``WINEDLLOVERRIDES`` value with the CrewFixer ``winmm`` override added.
+    """``WINEDLLOVERRIDES`` value with the CrewFixer/BepInEx overrides added.
 
-    Keeps any override the user already exported and only adds ``winmm`` when
-    it is not configured yet.
+    Keeps any override the user already exported and only adds missing entries.
     """
     if existing is None:
         existing = os.environ.get("WINEDLLOVERRIDES") or ""
     current = existing.strip()
-    if not current:
-        return WINE_DLL_OVERRIDES
     entries = [entry.strip() for entry in current.split(";") if entry.strip()]
-    if any(entry.split("=")[0].strip().lower() == "winmm" for entry in entries):
-        return current
-    entries.append(WINE_DLL_OVERRIDES)
+    present = {entry.split("=")[0].strip().lower() for entry in entries}
+    for override in WINE_DLL_OVERRIDES:
+        dll = override.split("=", 1)[0].lower()
+        if dll not in present:
+            entries.append(override)
+            present.add(dll)
     return ";".join(entries)
 
 
