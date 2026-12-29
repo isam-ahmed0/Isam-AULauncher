@@ -174,8 +174,9 @@ def runner_env(runner=None, prefix=None, gpu=None):
     it sets its own ``WINEPREFIX`` to ``<STEAM_COMPAT_DATA_PATH>/pfx``, which
     is the same directory :func:`wine_prefix` resolves to by default.
 
-    ``WINEDLLOVERRIDES`` always prefers the native ``winmm.dll`` shipped by
-    CrewFixer over Wine's builtin one (see :func:`dll_overrides`).
+    ``WINEDLLOVERRIDES`` always prefers the native ``version``, ``winmm`` and
+    ``winhttp`` DLLs from the game folder over Wine's builtins (see
+    :func:`dll_overrides`).
     """
     env = wine_env(prefix, gpu=gpu)
     env["WINEDLLOVERRIDES"] = dll_overrides(env.get("WINEDLLOVERRIDES"))
@@ -185,9 +186,10 @@ def runner_env(runner=None, prefix=None, gpu=None):
     return env
 
 
-# CrewFixer ships a native ``winmm.dll`` and BepInEx injects through its
-# ``winhttp.dll``, so Wine must prefer the files in the game folder.
-WINE_DLL_OVERRIDES = ("winmm=n,b", "winhttp=n,b")
+# CrewFixer ships a native ``winmm.dll``, BepInEx injects through its
+# ``winhttp.dll``, and ``version.dll`` is another common game-folder proxy, so
+# Wine must prefer the files in the game folder.
+WINE_DLL_OVERRIDES = ("version=n,b", "winmm=n,b", "winhttp=n,b")
 
 
 def dll_overrides(existing=None):

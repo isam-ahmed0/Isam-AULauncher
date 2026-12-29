@@ -129,14 +129,17 @@ class LinuxRunnerTests(unittest.TestCase):
         self.assertEqual(kwargs["cwd"], str(gp))
         self.assertEqual(
             kwargs["env"]["STEAM_COMPAT_DATA_PATH"], str(self.root / ".amongus"))
-        self.assertIn("winhttp=n,b", kwargs["env"]["WINEDLLOVERRIDES"])
-        self.assertIn("winmm=n,b", kwargs["env"]["WINEDLLOVERRIDES"])
+        overrides = kwargs["env"]["WINEDLLOVERRIDES"]
+        self.assertIn("version=n,b", overrides)
+        self.assertIn("winhttp=n,b", overrides)
+        self.assertIn("winmm=n,b", overrides)
 
     def test_dll_overrides_keep_existing_entries(self):
         from platform_utils import dll_overrides
         value = dll_overrides("dinput8=n,b;winhttp=builtin")
         self.assertIn("dinput8=n,b", value)
         self.assertIn("winhttp=builtin", value)
+        self.assertIn("version=n,b", value)
         self.assertIn("winmm=n,b", value)
         self.assertNotIn("winhttp=n,b", value)
 
