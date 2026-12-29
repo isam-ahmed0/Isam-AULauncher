@@ -7,7 +7,7 @@
 #
 # Only version tags build; see `branches.only` and `skip_non_tags` below.
 
-version: 1.0.{build}
+version: 1.6.{build}
 
 image: Visual Studio 2022
 

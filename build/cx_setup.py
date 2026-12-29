@@ -49,7 +49,7 @@ executables = [
 
 setup(
     name="CrewLauncher",
-    version="0.2",
+    version="1.6",
     description="CrewLauncher - Among Us launcher with mod support",
     options={"build_exe": build_exe_options},
     executables=executables,
