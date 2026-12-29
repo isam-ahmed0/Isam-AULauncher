@@ -46,6 +46,13 @@ class WebAssetsTests(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         return path
 
+    def test_app_info_reports_discord_invite(self):
+        self.ctx.version = lambda: "19.1s"
+        result = self.api.app_info()
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["data"]["discord_invite"],
+                         "https://discord.gg/4Vqyp4563W")
+
     def test_state_reports_packs_active_selection_and_categories(self):
         self.assertTrue(self.api.assets_pack_create("Space")["ok"])
         self.assertTrue(self.api.assets_pack_set_active("Space")["ok"])

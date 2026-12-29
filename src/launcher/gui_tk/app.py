@@ -485,13 +485,13 @@ class LauncherLiteApp:
         from gui_tk.settings import SettingsDialog
         SettingsDialog(self.root, self)
 
+    # ------------------------------------------------------------------ discord
     def _open_discord(self):
         if DISCORD_SERVER_URL:
             webbrowser.open(DISCORD_SERVER_URL)
         else:
             self._set_status("Discord server link is unavailable.", "warning")
 
-    # ------------------------------------------------------------------ discord
     def apply_discord_rpc(self):
         enabled = bool(self.config.settings.get("discord_rpc", True))
         if enabled and not self.discord.connected:
