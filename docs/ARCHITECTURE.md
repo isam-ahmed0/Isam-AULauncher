@@ -104,7 +104,7 @@ choices are retained but never paint or animate without `events.txt` or
 `--event <name>`.
 
 The web screens cover: Home (install/update/launch/stop, progress, version
-picker, folder inspection, home card, Discord invite), Regions
+picker, folder inspection, Discord invite), Regions
 (add/apply/ping/reset), News (live feed with offline cache), Settings (web
 themes, interface choice, Wine/GPU, behavior toggles), Updates (game/launcher
 checks with skip), Assets (AU-Assets-Swapper packs with add files/folder,

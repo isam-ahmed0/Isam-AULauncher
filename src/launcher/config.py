@@ -117,7 +117,6 @@ class Config:
             "wine_prefix": "", "lutris_game_ids": {}, "lutris_entries": {},
             "lutris_cmd_override": None,
             "gpu_id": "", "wine_binary": "", "linux_setup_complete": False,
-            "home_image_path": "", "home_note": "",
             "news_seen_hash": "", "news_cache": "",
             "skipped_game_version": "", "skipped_launcher_version": "",
         }

@@ -60,7 +60,6 @@ export interface StoreState {
     winter_fx: WinterChoice;
     winter_bg: WinterChoice;
   };
-  home: { image: string; note: string; image_data: string | null };
   paths: {
     appdata: string;
     profiles: string;
@@ -126,7 +125,6 @@ export const store: StoreState = {
     winter_fx: "auto",
     winter_bg: "auto",
   },
-  home: { image: "", note: "", image_data: null },
   paths: { appdata: "", profiles: "", guis: "", log: "", default_game_dir: "" },
   system: {
     gpus: [], gpu: "", wine: "", wines: [], runners: [], runner: "",

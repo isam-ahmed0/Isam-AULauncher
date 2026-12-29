@@ -37,9 +37,6 @@ export function initHome(): void {
     if (!res.ok) toast({ title: "Install failed", message: res.error, level: "danger" });
   });
 
-  $("home-image-btn").addEventListener("click", setHomeImage);
-  $("home-note-btn").addEventListener("click", editHomeNote);
-  $("home-clear-btn").addEventListener("click", clearHomeCard);
   $("home-discord").addEventListener("click", (e) => {
     const invite = store.app.discord_invite;
     e.preventDefault();
@@ -456,84 +453,6 @@ function setStatusLine(text: string, level: string): void {
   sbDot.className = `dot ${level === "danger" ? "danger" : level === "warning" ? "warning" : level === "success" ? "success" : "info"}`;
 }
 
-/* ------------------------------------------------------------ home card */
-
-async function setHomeImage(): Promise<void> {
-  const res = await api<{ path: string | null; image_data: string | null }>("home_image_set");
-  if (!res.ok) {
-    if (res.error && !res.error.includes("cancel")) {
-      toast({ title: "Image", message: res.error, level: "warning" });
-    }
-    return;
-  }
-  if (!res.data?.path) return;
-  store.home.image = res.data.path;
-  store.home.image_data = res.data.image_data;
-  renderHomeCard();
-  toast({ title: "Image set", level: "success" });
-}
-
-async function editHomeNote(): Promise<void> {
-  const body = document.createElement("div");
-  body.innerHTML = `
-    <p class="muted" style="margin-bottom:10px;">Shown on the Home screen (max 600 characters).</p>
-    <textarea class="field" id="note-input" maxlength="600" rows="5"
-      placeholder="Write anything — a motto, a reminder, your crew's tag…"></textarea>`;
-  const input = body.querySelector<HTMLTextAreaElement>("#note-input")!;
-  input.value = store.home.note ?? "";
-
-  openModal({
-    title: "Home note",
-    body,
-    buttons: [
-      { label: "Cancel", variant: "ghost", onClick: (close) => close() },
-      {
-        label: "Save",
-        variant: "primary",
-        onClick: async (close) => {
-          const res = await api("home_note_set", input.value);
-          if (!res.ok) {
-            toast({ title: "Save failed", message: res.error, level: "danger" });
-            return;
-          }
-          store.home.note = input.value.slice(0, 600);
-          renderHomeCard();
-          close();
-        },
-      },
-    ],
-  });
-}
-
-async function clearHomeCard(): Promise<void> {
-  await api("home_image_clear");
-  await api("home_note_set", "");
-  store.home.image = "";
-  store.home.image_data = null;
-  store.home.note = "";
-  renderHomeCard();
-}
-
-function renderHomeCard(): void {
-  const thumb = $("home-thumb");
-  const img = $("home-img") as HTMLImageElement;
-  const note = $("home-note");
-  const clear = $("home-clear-btn") as HTMLButtonElement;
-
-  if (store.home.image_data) {
-    img.src = store.home.image_data;
-    thumb.classList.add("has-image");
-  } else {
-    img.removeAttribute("src");
-    thumb.classList.remove("has-image");
-  }
-
-  note.textContent =
-    store.home.note || "Add a note or an image to make this launcher yours.";
-
-  clear.hidden = !store.home.image_data && !store.home.note;
-}
-
 /* ---------------------------------------------------------------- render */
 
 export function render(): void {
@@ -625,8 +544,6 @@ export function render(): void {
   if (invite) discord.href = invite;
 
   if (!g.busy && !g.running && store.progress !== null) hideProgress();
-
-  renderHomeCard();
 }
 
 /* ------------------------------------------------------------- cosmetics */

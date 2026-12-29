@@ -281,66 +281,6 @@
   color: var(--quick-icon-hover-text);
 }
 
-/* custom home card --------------------------------------------------------- */
-.home-custom {
-  display: grid;
-  grid-template-columns: 160px minmax(0, 1fr);
-  gap: 16px;
-  align-items: center;
-}
-
-.home-custom > div {
-  min-width: 0;
-}
-
-.home-thumb {
-  width: 160px;
-  height: 100px;
-  border-radius: var(--r-md);
-  background: var(--bg-elevated);
-  border: 1px dashed var(--border-strong);
-  display: grid;
-  place-items: center;
-  color: var(--text-faint);
-  overflow: hidden;
-}
-
-.home-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: none;
-}
-
-.home-thumb.has-image img {
-  display: block;
-}
-
-.home-thumb.has-image .ph {
-  display: none;
-}
-
-.home-note {
-  font-size: 13.5px;
-  color: var(--text-muted);
-  line-height: 1.6;
-  user-select: text;
-  min-height: 42px;
-  white-space: pre-wrap;
-}
-
-.home-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.home-actions .btn {
-  min-width: 0;
-  flex: 0 1 auto;
-}
-
 /* warning banner ----------------------------------------------------------- */
 .warn-banner {
   display: none;
@@ -364,10 +304,6 @@
 
 @media (max-width: 1100px) {
   .grid-2 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .home-custom {
     grid-template-columns: minmax(0, 1fr);
   }
 }

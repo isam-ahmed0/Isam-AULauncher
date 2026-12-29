@@ -202,7 +202,6 @@ async function boot(): Promise<void> {
       app: data.app ?? store.app,
       game: { ...store.game, ...(data.state ?? {}) },
       settings: { ...store.settings, ...(data.settings ?? {}) },
-      home: { ...store.home, ...(data.home ?? {}) },
       paths: { ...store.paths, ...(data.paths ?? {}) },
       booted: true,
     });

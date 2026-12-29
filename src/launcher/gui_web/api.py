@@ -170,13 +170,6 @@ class LauncherApi:
     def bootstrap(self):
         """One round-trip snapshot so the first paint needs no requests."""
         ctx = self.ctx
-        cfg = ctx.config
-        settings = cfg.settings
-        home = {
-            "image": settings.get("home_image_path", "") or "",
-            "note": settings.get("home_note", "") or "",
-            "image_data": self._read_image(settings.get("home_image_path", "")),
-        }
         try:
             log_path = str(ctx.get_launcher_log_path() or "")
         except Exception:
@@ -192,7 +185,6 @@ class LauncherApi:
             },
             "state": self.state(),
             "settings": self.settings_get().get("data", {}),
-            "home": home,
             "paths": {
                 "appdata": str(ctx.appdata_dir),
                 "profiles": str(ctx.profiles_dir),
@@ -651,11 +643,9 @@ class LauncherApi:
             return _ok({"path": None})
         return _ok({"path": str(result[0]), "purpose": purpose})
 
-    def pick_file(self, kinds="images", multiple=False):
+    def pick_file(self, kinds="", multiple=False):
         import webview
-        if kinds == "images":
-            types = ("Images (*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp)",)
-        elif kinds == "mods":
+        if kinds == "mods":
             types = ("Mod files (*.dll;*.zip)", "All files (*.*)")
         elif kinds == "assets":
             types = (
@@ -691,7 +681,6 @@ class LauncherApi:
         path = result[0] if isinstance(result, (tuple, list)) else result
         return _ok({"path": str(path)})
 
-    # ------------------------------------------------------------ home card
     @staticmethod
     def _read_image(path):
         if not path:
@@ -705,33 +694,6 @@ class LauncherApi:
             return f"data:{mime};base64,{data}"
         except OSError:
             return None
-
-    def home_image_set(self):
-        picked = self.pick_file("images")
-        if not picked.get("ok"):
-            return picked
-        path = picked["data"]["path"]
-        if not path:
-            return _ok({"path": None})
-        data = self._read_image(path)
-        if not data:
-            return _err("That image could not be read (max 12 MB).")
-        with self._lock:
-            self.ctx.config.settings["home_image_path"] = path
-            self.ctx.config.save_settings()
-        return _ok({"path": path, "image_data": data})
-
-    def home_image_clear(self):
-        with self._lock:
-            self.ctx.config.settings["home_image_path"] = ""
-            self.ctx.config.save_settings()
-        return _ok(True)
-
-    def home_note_set(self, note):
-        with self._lock:
-            self.ctx.config.settings["home_note"] = (note or "")[:600]
-            self.ctx.config.save_settings()
-        return _ok(True)
 
     # ------------------------------------------------------------ profiles
     def profiles_list(self):
@@ -1536,7 +1498,7 @@ class LauncherApi:
         "web_theme", "ui_mode", "auto_update",
         "discord_rpc", "create_shortcuts", "winter_fx", "winter_bg",
         "active_profile", "gpu_id", "wine_binary", "wine_prefix",
-        "warn_plain_wine", "home_note",
+        "warn_plain_wine",
     )
 
     def settings_get(self):
